@@ -25,8 +25,8 @@
 
 ## 🌍 Language
 
-- 🇷🇺 [Русская версия](#-русский)
-- 🇺🇸 [English version](#-english)
+* 🇷🇺 [Русская версия](#-русский)
+* 🇺🇸 [English version](#-english)
 
 ---
 
@@ -37,6 +37,7 @@
 **Phantom Browser** — экспериментальный браузер на базе **CEF (Chromium Embedded Framework)**, создаваемый как альтернатива Electron-решениям.
 
 Главная цель:
+
 > создать быстрый, нативный и полностью контролируемый браузер без лишнего overhead.
 
 ---
@@ -44,24 +45,28 @@
 ## 🧠 Особенности
 
 ### 🌐 Core
-- Нативное окно на C++ + CEF
-- Вкладки и адресная строка
-- Внутренние страницы `phantom://`
-- Внешние поисковики (без собственного поиска)
+
+* Нативное окно на C++ + CEF
+* Вкладки и адресная строка
+* Внутренние страницы `phantom://`
+* Внешние поисковики (без собственного поиска)
 
 ### 📰 Контент
-- Мировые новости (RSS)
-- Региональные источники (RU):
-  - Mediazona
-  - Important Stories
-  - Verstka
-  - Meduza (зеркала)
-  - The Moscow Times
+
+* Мировые новости (RSS)
+* Региональные источники (RU):
+
+  * Mediazona
+  * Important Stories
+  * Verstka
+  * Meduza (зеркала)
+  * The Moscow Times
 
 ### 🔐 Безопасность
-- Блокировка рекламы и трекеров
-- Шифрование данных (cookies, local storage)
-- Подготовка к VirusTotal API
+
+* Блокировка рекламы и трекеров
+* Шифрование данных (cookies, local storage)
+* Подготовка к VirusTotal API
 
 ---
 
@@ -70,23 +75,28 @@
 > 🚧 **Pre-Beta**
 
 Сделано:
-- UI и основной движок
-- История, загрузки, закладки
-- Internal pages
+
+* UI и основной движок
+* История, загрузки, закладки
+* Internal pages
 
 В разработке:
-- Полная система настроек
-- Архитектура вкладок
-- Sandbox и безопасность
-- Pixel-perfect перенос дизайна из Electron
+
+* Полная система настроек
+* Архитектура вкладок
+* Sandbox и безопасность
+* Pixel-perfect перенос дизайна из Electron
 
 ---
 
 ## 🏗️ Структура
-src/ — C++ ядро браузера
-assets/internal/ — внутренние страницы
-third_party/cef/ — CEF SDK
-docs/ — документация
+
+```
+src/                — C++ ядро браузера
+assets/internal/    — внутренние страницы
+third_party/cef/    — CEF SDK
+docs/               — документация
+```
 
 ---
 
@@ -95,6 +105,7 @@ docs/ — документация
 ```bash
 cmake -S . -B build -G "Visual Studio 17 2022" -A x64
 cmake --build build --config Release
+```
 
 ---
 
@@ -102,99 +113,116 @@ cmake --build build --config Release
 
 Проект активно разрабатывается с использованием:
 
-Claude — архитектура, UX
-OpenAI Codex — генерация кода
+* Claude — архитектура, UX
+* OpenAI Codex — генерация кода
 
 ---
 
-BTC: <bc1qcgrsx348j2nxl0y83snqn229u8w3yqt6smy5y7>
-ETH: <0xcd7cC1B34cEF9fCBeDbB9Ab9e6114EaF6CC84f0E>
-USDT(TRC20): <TBURxyEjYnYWxWTG2Cy1qRsw2DE3j7sXoj>
-SOL: <3VzRiN2gokNtX2MiSr4Yhgf7GGHVknikg5KzhM9r8S8K>
+## 💰 Поддержка
+
+```
+BTC: bc1qcgrsx348j2nxl0y83snqn229u8w3yqt6smy5y7
+ETH: 0xcd7cC1B34cEF9fCBeDbB9Ab9e6114EaF6CC84f0E
+USDT(TRC20): TBURxyEjYnYWxWTG2Cy1qRsw2DE3j7sXoj
+SOL: 3VzRiN2gokNtX2MiSr4Yhgf7GGHVknikg5KzhM9r8S8K
+```
 
 ---
 
-🇺🇸 English
-⚡ About
+# 🇺🇸 English
 
-Phantom Browser is an experimental browser built on CEF (Chromium Embedded Framework) as a native alternative to Electron-based solutions.
+## ⚡ About
+
+Phantom Browser is an experimental browser built on **CEF (Chromium Embedded Framework)** as a native alternative to Electron-based solutions.
 
 Goal:
 
-build a fast, minimal-overhead, fully controllable browser.
+> build a fast, minimal-overhead, fully controllable browser.
 
 ---
 
-🧠 Features:
-🌐 Core
-Native C++ window with CEF
-Tabs and navigation
-Internal phantom:// pages
-External search engines only
+## 🧠 Features
 
-📰 Content
-Global RSS-based news
-Regional independent sources
+### 🌐 Core
 
-🔐 Security
-Ad & tracker blocking
-Local data encryption
-VirusTotal API (planned)
+* Native C++ window with CEF
+* Tabs and navigation
+* Internal `phantom://` pages
+* External search engines only
 
----
+### 📰 Content
 
-🧪 Status
+* Global RSS-based news
+* Regional independent sources
 
-🚧 Pre-Beta
+### 🔐 Security
 
-Done:
-
-Core engine
-UI base
-History / bookmarks / downloads
-
-In progress:
-
-Settings system
-Tab architecture
-Security & sandboxing
-Electron design parity
+* Ad & tracker blocking
+* Local data encryption
+* VirusTotal API (planned)
 
 ---
 
-🏗️ Structure
+## 🧪 Status
+
+🚧 **Pre-Beta**
+
+**Done:**
+
+* Core engine
+* UI base
+* History / bookmarks / downloads
+
+**In progress:**
+
+* Settings system
+* Tab architecture
+* Security & sandboxing
+* Electron design parity
+
+---
+
+## 🏗️ Structure
+
+```
 src/                — core browser logic
 assets/internal/    — internal UI pages
 third_party/cef/    — CEF SDK
 docs/               — documentation
+```
 
 ---
 
-⚙️ Build
+## ⚙️ Build
+
+```bash
 cmake -S . -B build -G "Visual Studio 17 2022" -A x64
 cmake --build build --config Release
+```
 
 ---
 
-🤖 AI-assisted Development
+## 🤖 AI-assisted Development
 
 Built with support of:
-Claude
-OpenAI Codex
+
+* Claude
+* OpenAI Codex
 
 ---
 
-💰 Support
-BTC: <bc1qcgrsx348j2nxl0y83snqn229u8w3yqt6smy5y7>
-ETH: <0xcd7cC1B34cEF9fCBeDbB9Ab9e6114EaF6CC84f0E>
-USDT(TRC20): <TBURxyEjYnYWxWTG2Cy1qRsw2DE3j7sXoj>
-SOL: <3VzRiN2gokNtX2MiSr4Yhgf7GGHVknikg5KzhM9r8S8K>
+## 💰 Support
+
+```
+BTC: bc1qcgrsx348j2nxl0y83snqn229u8w3yqt6smy5y7
+ETH: 0xcd7cC1B34cEF9fCBeDbB9Ab9e6114EaF6CC84f0E
+USDT(TRC20): TBURxyEjYnYWxWTG2Cy1qRsw2DE3j7sXoj
+SOL: 3VzRiN2gokNtX2MiSr4Yhgf7GGHVknikg5KzhM9r8S8K
+```
 
 ---
 
-⚠️ Disclaimer
+## ⚠️ Disclaimer
 
 This project is experimental.
 Use at your own risk.
-
-"# Phantom-browser" 
