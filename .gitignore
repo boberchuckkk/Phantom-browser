@@ -1,0 +1,40 @@
+# Build
+build/
+out/
+dist/
+bin/
+obj/
+x64/
+Release/
+Debug/
+
+# Visual Studio / CMake
+.vs/
+*.sln
+*.vcxproj
+*.vcxproj.filters
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+
+# CEF / binaries
+*.exe
+*.dll
+*.lib
+*.pdb
+*.pak
+*.bin
+*.dat
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+packaging/installer/*.zip
+third_party/cef/*.tar.bz2
+third_party/cef/packaging/*.zip
+packaging/installer/*.zip
+packaging/

@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' phantom:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline';">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phantom Downloads</title>
+<link rel="stylesheet" href="phantom://assets/shared.css">
+<script src="phantom://assets/bridge.js"></script>
+<style>
+.frame-shell { padding: 18px; }
+.browser-title-stack { display: grid; gap: 3px; }
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.search-row .input {
+  max-width: 420px;
+}
+.card .tool-row {
+  margin-top: 14px;
+}
+.downloads-meta {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.vt-line {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+@media (max-width: 720px) {
+  .frame-shell { padding: 12px; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="browser-frame">
+    <div class="browser-bar">
+      <div class="browser-brand">
+        <div class="browser-dot"></div>
+        <div class="browser-title-stack">
+          <div class="browser-name">Phantom Browser</div>
+          <div class="browser-title" id="frameTitle">Downloads</div>
+        </div>
+      </div>
+      <div class="browser-actions">
+        <div class="status-chip" id="countChip">0 items</div>
+      </div>
+    </div>
+
+    <div class="browser-nav">
+      <button class="filter-pill" type="button" id="navHistory">History</button>
+      <button class="filter-pill" type="button" id="navBookmarks">Bookmarks</button>
+      <button class="filter-pill active" type="button" id="navDownloads">Downloads</button>
+      <button class="filter-pill" type="button" id="navSettings">Settings</button>
+    </div>
+
+    <div class="frame-shell">
+      <div class="shell">
+        <section class="hero">
+          <div class="hero-bar">
+            <div>
+              <div class="eyebrow" id="eyebrow">Downloads</div>
+              <div class="title"><span id="titleAccent">Transfers</span></div>
+              <div class="sub" id="subtitle">A built-in downloads center with progress, local paths and background VirusTotal status in the Phantom style.</div>
+            </div>
+          </div>
+
+          <div class="tool-row">
+            <div class="toolbar">
+              <button class="btn danger" id="clearBtn">Clear records</button>
+              <button class="btn subtle" id="refreshBtn">Refresh</button>
+            </div>
+            <div class="hint" id="hint">Records update asynchronously. VirusTotal checks continue in the background and do not block the interface.</div>
+          </div>
+
+          <div class="search-row">
+            <input class="input" id="filterInput" type="search" placeholder="Search file name or path">
+          </div>
+        </section>
+
+        <div class="layout-2">
+          <aside class="sidebar">
+            <div class="rail-card">
+              <h3 id="statsTitle">Overview</h3>
+              <div class="rail-stats">
+                <div class="rail-stat">
+                  <div class="rail-stat-label" id="statAllLabel">All records</div>
+                  <div class="rail-stat-value" id="statAll">0</div>
+                </div>
+                <div class="rail-stat">
+                  <div class="rail-stat-label" id="statDoneLabel">Completed</div>
+                  <div class="rail-stat-value" id="statDone">0</div>
+                </div>
+                <div class="rail-stat">
+                  <div class="rail-stat-label" id="statFlaggedLabel">Flagged</div>
+                  <div class="rail-stat-value" id="statFlagged">0</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="rail-card">
+              <h3 id="detailsTitle">Details</h3>
+              <p id="detailsCopy">This page uses the real download store from Phantom and keeps completed, interrupted and scanned records inside the browser UI.</p>
+            </div>
+          </aside>
+
+          <section class="panel">
+            <div class="section-head">
+              <div class="section-title" id="sectionTitle">Queue</div>
+              <div class="section-copy" id="sectionCopy">Filter download records by state and inspect transfer progress, file paths and security results.</div>
+            </div>
+
+            <div class="filter-bar">
+              <button class="filter-pill on" type="button" data-filter="all" id="filterAll">All</button>
+              <button class="filter-pill" type="button" data-filter="in_progress" id="filterProgress">In Progress</button>
+              <button class="filter-pill" type="button" data-filter="completed" id="filterCompleted">Completed</button>
+              <button class="filter-pill" type="button" data-filter="flagged" id="filterFlagged">Flagged</button>
+            </div>
+
+            <div id="list" class="list"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+const I18N = {
+  en: {
+    frameTitle: 'Downloads',
+    eyebrow: 'Downloads',
+    titleAccent: 'Transfers',
+    subtitle: 'A built-in downloads center with progress, local paths and background VirusTotal status in the Phantom style.',
+    history: 'History',
+    bookmarks: 'Bookmarks',
+    downloads: 'Downloads',
+    settings: 'Settings',
+    clear: 'Clear records',
+    refresh: 'Refresh',
+    hint: 'Records update asynchronously. VirusTotal checks continue in the background and do not block the interface.',
+    search: 'Search file name or path',
+    statsTitle: 'Overview',
+    statAll: 'All records',
+    statDone: 'Completed',
+    statFlagged: 'Flagged',
+    detailsTitle: 'Details',
+    detailsCopy: 'This page uses the real download store from Phantom and keeps completed, interrupted and scanned records inside the browser UI.',
+    sectionTitle: 'Queue',
+    sectionCopy: 'Filter download records by state and inspect transfer progress, file paths and security results.',
+    filterAll: 'All',
+    filterProgress: 'In Progress',
+    filterCompleted: 'Completed',
+    filterFlagged: 'Flagged',
+    empty: 'No downloads match this filter yet.',
+    openFile: 'Open file',
+    openFolder: 'Show in folder',
+    transfer: 'Transfer',
+    state: 'State',
+    path: 'Path',
+    created: 'Created',
+    updated: 'Updated',
+    vtClean: 'VT clean',
+    vtPending: 'VT pending',
+    vtFlagged: 'VT flagged',
+    waiting: 'Waiting',
+    jobsOne: 'item',
+    jobsMany: 'items'
+  },
+  ru: {
+    frameTitle: 'Загрузки',
+    eyebrow: 'Загрузки',
+    titleAccent: 'Передачи',
+    subtitle: 'Встроенный центр загрузок с прогрессом, локальными путями и фоновым статусом VirusTotal в стиле Phantom.',
+    history: 'История',
+    bookmarks: 'Закладки',
+    downloads: 'Загрузки',
+    settings: 'Настройки',
+    clear: 'Очистить записи',
+    refresh: 'Обновить',
+    hint: 'Записи обновляются асинхронно. Проверки VirusTotal продолжаются в фоне и не блокируют интерфейс.',
+    search: 'Поиск по имени файла или пути',
+    statsTitle: 'Сводка',
+    statAll: 'Все записи',
+    statDone: 'Завершено',
+    statFlagged: 'Помечено',
+    detailsTitle: 'Описание',
+    detailsCopy: 'Страница использует реальное хранилище загрузок Phantom и показывает завершённые, прерванные и проверенные записи внутри браузера.',
+    sectionTitle: 'Очередь',
+    sectionCopy: 'Фильтруйте записи по состоянию и смотрите прогресс, пути к файлам и результаты проверки.',
+    filterAll: 'Все',
+    filterProgress: 'В процессе',
+    filterCompleted: 'Завершённые',
+    filterFlagged: 'Помеченные',
+    empty: 'Для текущего фильтра пока нет загрузок.',
+    openFile: 'Открыть файл',
+    openFolder: 'Показать в папке',
+    transfer: 'Передача',
+    state: 'Статус',
+    path: 'Путь',
+    created: 'Создано',
+    updated: 'Обновлено',
+    vtClean: 'VT чисто',
+    vtPending: 'VT ожидание',
+    vtFlagged: 'VT риск',
+    waiting: 'Ожидание',
+    jobsOne: 'запись',
+    jobsMany: 'записей'
+  }
+};
+
+let currentLang = 'en';
+let currentFilter = 'all';
+let query = '';
+let allItems = [];
+let refreshTimer = 0;
+
+function resolveLang(raw) {
+  const value = String(raw || document.documentElement.lang || navigator.language || 'en').toLowerCase();
+  return value.indexOf('ru') === 0 ? 'ru' : 'en';
+}
+
+function tr(key) {
+  const dict = I18N[currentLang] || I18N.en;
+  return dict[key] || I18N.en[key] || key;
+}
+
+function esc(value) {
+  return String(value || '').replace(/[&<>"']/g, function (char) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char];
+  });
+}
+
+function fmtBytes(value) {
+  if (!value) {
+    return '0 B';
+  }
+  const units = ['B', 'KB', 'MB', 'GB'];
+  let size = Number(value);
+  let index = 0;
+  while (size >= 1024 && index < units.length - 1) {
+    size /= 1024;
+    index += 1;
+  }
+  return size.toFixed(index ? 1 : 0) + ' ' + units[index];
+}
+
+function fmtDate(value) {
+  if (!value) {
+    return '-';
+  }
+  const date = new Date(Number(value));
+  return date.toLocaleDateString(currentLang) + ' ' + date.toLocaleTimeString(currentLang, {
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}
+
+function folderPath(path) {
+  const value = String(path || '');
+  const slash = Math.max(value.lastIndexOf('/'), value.lastIndexOf('\\'));
+  return slash >= 0 ? value.slice(0, slash) : value;
+}
+
+function stateInfo(item) {
+  const vt = String(item.vtState || '').toLowerCase();
+  if (vt === 'flagged' || vt === 'malicious' || vt === 'suspicious') {
+    return { badge: 'warn', label: tr('vtFlagged') };
+  }
+  if (vt === 'clean') {
+    return { badge: 'ok', label: tr('vtClean') };
+  }
+  if (item.state === 'completed') {
+    return { badge: 'ok', label: item.state };
+  }
+  if (vt === 'pending') {
+    return { badge: 'neutral', label: tr('vtPending') };
+  }
+  return { badge: 'neutral', label: item.state || tr('waiting') };
+}
+
+function matches(item) {
+  if (currentFilter === 'flagged') {
+    const vt = String(item.vtState || '').toLowerCase();
+    if (!(vt === 'flagged' || vt === 'malicious' || vt === 'suspicious')) {
+      return false;
+    }
+  } else if (currentFilter !== 'all' && item.state !== currentFilter) {
+    return false;
+  }
+  if (!query) {
+    return true;
+  }
+  const haystack = [item.fileName, item.filePath, item.url].join(' ').toLowerCase();
+  return haystack.indexOf(query) !== -1;
+}
+
+function applyText() {
+  document.documentElement.lang = currentLang;
+  document.title = 'Phantom ' + tr('frameTitle');
+  document.getElementById('frameTitle').textContent = tr('frameTitle');
+  document.getElementById('eyebrow').textContent = tr('eyebrow');
+  document.getElementById('titleAccent').textContent = tr('titleAccent');
+  document.getElementById('subtitle').textContent = tr('subtitle');
+  document.getElementById('navHistory').textContent = tr('history');
+  document.getElementById('navBookmarks').textContent = tr('bookmarks');
+  document.getElementById('navDownloads').textContent = tr('downloads');
+  document.getElementById('navSettings').textContent = tr('settings');
+  document.getElementById('clearBtn').textContent = tr('clear');
+  document.getElementById('refreshBtn').textContent = tr('refresh');
+  document.getElementById('hint').textContent = tr('hint');
+  document.getElementById('filterInput').placeholder = tr('search');
+  document.getElementById('statsTitle').textContent = tr('statsTitle');
+  document.getElementById('statAllLabel').textContent = tr('statAll');
+  document.getElementById('statDoneLabel').textContent = tr('statDone');
+  document.getElementById('statFlaggedLabel').textContent = tr('statFlagged');
+  document.getElementById('detailsTitle').textContent = tr('detailsTitle');
+  document.getElementById('detailsCopy').textContent = tr('detailsCopy');
+  document.getElementById('sectionTitle').textContent = tr('sectionTitle');
+  document.getElementById('sectionCopy').textContent = tr('sectionCopy');
+  document.getElementById('filterAll').textContent = tr('filterAll');
+  document.getElementById('filterProgress').textContent = tr('filterProgress');
+  document.getElementById('filterCompleted').textContent = tr('filterCompleted');
+  document.getElementById('filterFlagged').textContent = tr('filterFlagged');
+}
+
+function render() {
+  applyText();
+
+  const filtered = allItems.filter(matches);
+  const root = document.getElementById('list');
+  const flaggedCount = allItems.filter(function (item) {
+    const vt = String(item.vtState || '').toLowerCase();
+    return vt === 'flagged' || vt === 'malicious' || vt === 'suspicious';
+  }).length;
+
+  document.getElementById('countChip').textContent = filtered.length + ' ' + (filtered.length === 1 ? tr('jobsOne') : tr('jobsMany'));
+  document.getElementById('statAll').textContent = String(allItems.length);
+  document.getElementById('statDone').textContent = String(allItems.filter(function (item) { return item.state === 'completed'; }).length);
+  document.getElementById('statFlagged').textContent = String(flaggedCount);
+
+  if (!filtered.length) {
+    root.innerHTML = '<div class="empty">' + esc(tr('empty')) + '</div>';
+    return;
+  }
+
+  root.innerHTML = filtered.map(function (item) {
+    const total = Number(item.totalBytes || 0);
+    const received = Number(item.receivedBytes || 0);
+    const percent = total > 0 ? Math.min(100, Math.round(received * 100 / total)) : (item.state === 'completed' ? 100 : 0);
+    const info = stateInfo(item);
+    const vtSummary = item.vtMessage || info.label;
+    const path = item.filePath || item.url || '';
+    const folder = folderPath(path);
+    return '<div class="card">' +
+      '<div class="split">' +
+        '<div class="row-main">' +
+          '<div class="item-title">' + esc(item.fileName || item.url || 'download') + '</div>' +
+          '<div class="item-url">' + esc(path) + '</div>' +
+        '</div>' +
+        '<div class="badge ' + info.badge + '">' + esc(info.label) + '</div>' +
+      '</div>' +
+      '<div class="progress"><span style="width:' + percent + '%"></span></div>' +
+      '<div class="grid cols-2" style="margin-top:12px">' +
+        '<div class="metric">' +
+          '<div class="metric-label">' + esc(tr('transfer')) + '</div>' +
+          '<div class="metric-value">' + esc(String(percent)) + '%</div>' +
+          '<div class="metric-copy">' + esc(fmtBytes(received)) + ' / ' + esc(fmtBytes(total)) + '</div>' +
+        '</div>' +
+        '<div class="metric">' +
+          '<div class="metric-label">' + esc(tr('state')) + '</div>' +
+          '<div class="metric-value">' + esc(String(item.state || tr('waiting')).toUpperCase()) + '</div>' +
+          '<div class="metric-copy">' + esc(vtSummary) + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="downloads-meta">' +
+        '<div class="meta-line wrap"><span class="muted">' + esc(tr('path')) + ':</span> ' + esc(path) + '</div>' +
+        '<div class="meta-line wrap"><span class="muted">' + esc(tr('created')) + ':</span> ' + esc(fmtDate(item.createdAt)) + '</div>' +
+        '<div class="meta-line wrap"><span class="muted">' + esc(tr('updated')) + ':</span> ' + esc(fmtDate(item.updatedAt)) + '</div>' +
+        '<div class="vt-line">' + esc(vtSummary) + '</div>' +
+      '</div>' +
+      '<div class="tool-row">' +
+        '<div class="toolbar">' +
+          '<button class="btn subtle" data-open-file="' + esc(item.filePath || '') + '">' + esc(tr('openFile')) + '</button>' +
+          '<button class="btn" data-open-folder="' + esc(folder) + '">' + esc(tr('openFolder')) + '</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+
+  root.querySelectorAll('[data-open-file]').forEach(function (node) {
+    node.onclick = function () {
+      if (node.dataset.openFile) {
+        P.openPath(node.dataset.openFile);
+      }
+    };
+  });
+  root.querySelectorAll('[data-open-folder]').forEach(function (node) {
+    node.onclick = function () {
+      if (node.dataset.openFolder) {
+        P.openPath(node.dataset.openFolder);
+      }
+    };
+  });
+}
+
+async function load() {
+  const settings = await P.cfg();
+  currentLang = resolveLang(settings.lang);
+  const data = await Phantom.invoke('getDownloads');
+  allItems = data.items || [];
+  render();
+}
+
+document.querySelectorAll('[data-filter]').forEach(function (node) {
+  node.onclick = function () {
+    currentFilter = node.dataset.filter;
+    document.querySelectorAll('[data-filter]').forEach(function (button) {
+      button.classList.remove('on');
+    });
+    node.classList.add('on');
+    render();
+  };
+});
+document.getElementById('filterInput').addEventListener('input', function (event) {
+  query = String(event.target.value || '').trim().toLowerCase();
+  render();
+});
+document.getElementById('clearBtn').onclick = async function () {
+  await Phantom.invoke('clearDownloads');
+  await load();
+};
+document.getElementById('refreshBtn').onclick = load;
+document.getElementById('navHistory').onclick = function () { P.go('phantom://history'); };
+document.getElementById('navBookmarks').onclick = function () { P.go('phantom://bookmarks'); };
+document.getElementById('navSettings').onclick = function () { P.go('phantom://settings'); };
+
+load();
+refreshTimer = window.setInterval(load, 2500);
+window.addEventListener('beforeunload', function () {
+  if (refreshTimer) {
+    window.clearInterval(refreshTimer);
+  }
+});
+</script>
+</body>
+</html>

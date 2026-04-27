@@ -1,0 +1,846 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' phantom:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline';">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phantom Settings</title>
+<link rel="stylesheet" href="phantom://assets/shared.css">
+<script src="phantom://assets/bridge.js"></script>
+<style>
+.settings-grid {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 18px;
+}
+.settings-stack {
+  display: grid;
+  gap: 18px;
+}
+.setting-row {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,0.03);
+  transition: border-color .18s ease, background .18s ease, transform .18s ease;
+}
+.setting-row:hover {
+  border-color: var(--border-strong);
+  background: var(--panel-hover);
+  transform: translateY(-1px);
+}
+.setting-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.setting-title {
+  font-size: 14px;
+  font-weight: 700;
+}
+.toggle {
+  position: relative;
+  width: 44px;
+  height: 26px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,0.08);
+  cursor: pointer;
+}
+.toggle::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #fff;
+  transition: transform .18s ease, background .18s ease;
+}
+.toggle.on {
+  background: rgba(98,227,163,0.22);
+  border-color: rgba(98,227,163,0.30);
+}
+.toggle.on::after {
+  transform: translateX(18px);
+  background: var(--green);
+}
+.setting-copy {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.setting-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.setting-actions .sel,
+.setting-actions .input,
+.setting-actions .btn {
+  flex: 1 1 180px;
+}
+.update-card {
+  border-color: rgba(98,227,163,0.20);
+  background: linear-gradient(135deg, rgba(98,227,163,0.12), rgba(255,255,255,0.03));
+}
+.mono-value {
+  font-family: ui-monospace, Consolas, monospace;
+  color: var(--green);
+  font-size: 12px;
+}
+@media (max-width: 980px) {
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="shell">
+    <section class="hero">
+      <div class="hero-bar">
+        <div>
+          <div class="eyebrow" id="eyebrow">Browser Control</div>
+          <div class="title" id="title">Phantom <span>Settings</span></div>
+          <div class="sub" id="subtitle">Customize search, motion, startup behavior, news sources and privacy without leaving the browser shell.</div>
+        </div>
+        <div class="status-chip" id="versionChip">v0.1.5-cef</div>
+      </div>
+      <div class="tool-row">
+        <div class="toolbar">
+          <button class="btn subtle" id="openNewTabBtn">Open New Tab</button>
+          <button class="btn subtle" id="openHistoryBtn">History</button>
+          <button class="btn subtle" id="openBookmarksBtn">Bookmarks</button>
+        </div>
+        <div class="hint" id="hint">Changes are applied immediately to internal Phantom pages.</div>
+      </div>
+    </section>
+
+    <div class="settings-grid">
+      <aside class="sidebar">
+        <div class="rail-card">
+          <h3 id="profileTitle">Current Profile</h3>
+          <div class="rail-stats">
+            <div class="rail-stat">
+              <div class="rail-stat-label" id="statLangLabel">Language</div>
+              <div class="rail-stat-value" id="statLang">English</div>
+            </div>
+            <div class="rail-stat">
+              <div class="rail-stat-label" id="statSearchLabel">Search</div>
+              <div class="rail-stat-value" id="statSearch">Google</div>
+            </div>
+            <div class="rail-stat">
+              <div class="rail-stat-label" id="statNewsLabel">News</div>
+              <div class="rail-stat-value" id="statNews">General</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rail-card">
+          <h3 id="aboutTitle">About</h3>
+          <p id="aboutCopy">Pre-beta control page for browser customization, internal pages, onboarding and update tracking.</p>
+        </div>
+      </aside>
+
+      <section class="settings-stack">
+        <section class="panel">
+          <div class="section-head">
+            <div class="section-title" id="interfaceTitle">Interface</div>
+            <div class="section-copy" id="interfaceCopy">Keep the browser minimal, dark and responsive while still allowing more control over behavior.</div>
+          </div>
+
+          <div class="grid">
+            <div class="setting-row">
+              <div class="setting-head">
+                <div class="setting-title" id="windowButtonsTitle">Window buttons side</div>
+              </div>
+              <div class="setting-copy" id="windowButtonsCopy">Choose the side for the browser window controls.</div>
+              <div class="setting-actions">
+                <select class="sel" id="btnSide">
+                  <option value="left">Left</option>
+                  <option value="right">Right</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-head">
+                <div class="setting-title" id="motionTitle">Motion level</div>
+                <div class="toggle" id="motionToggle"></div>
+              </div>
+              <div class="setting-copy" id="motionCopy">Reduced motion softens page transitions and hover movement on internal Phantom pages.</div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-head">
+                <div class="setting-title" id="shieldTitle">Blocked counter</div>
+                <div class="toggle" id="shieldToggle"></div>
+              </div>
+              <div class="setting-copy" id="shieldCopy">Show the blocked requests counter in the browser chrome.</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="section-head">
+            <div class="section-title" id="languageTitle">Language</div>
+            <div class="section-copy" id="languageCopy">Internal pages switch language immediately after saving.</div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-head">
+              <div class="setting-title" id="browserLangTitle">Browser language</div>
+            </div>
+            <div class="setting-actions">
+              <select class="sel" id="lang">
+                <option value="en">English</option>
+                <option value="ru">Русский</option>
+                <option value="es">Español</option>
+                <option value="fr">Français</option>
+                <option value="de">Deutsch</option>
+                <option value="pt-BR">Português (Brasil)</option>
+                <option value="it">Italiano</option>
+                <option value="ar">العربية</option>
+                <option value="hi">हिन्दी</option>
+                <option value="zh-CN">简体中文</option>
+                <option value="ja">日本語</option>
+                <option value="ko">한국어</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="section-head">
+            <div class="section-title" id="searchTitle">Search</div>
+            <div class="section-copy" id="searchCopy">Only external search engines are used. Phantom still does not run its own search system.</div>
+          </div>
+          <div class="grid">
+            <div class="setting-row">
+              <div class="setting-title" id="engineTitle">Search engine</div>
+              <div class="setting-actions">
+                <select class="sel" id="searchEngine">
+                  <option value="google">Google</option>
+                  <option value="bing">Bing</option>
+                  <option value="duckduckgo">DuckDuckGo</option>
+                </select>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-title" id="safeTitle">Safe search</div>
+              <div class="setting-actions">
+                <select class="sel" id="safeSearch">
+                  <option value="moderate">Moderate</option>
+                  <option value="strict">Strict</option>
+                  <option value="off">Off</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="section-head">
+            <div class="section-title" id="newsTitle">News</div>
+            <div class="section-copy" id="newsCopy">Tune region, theme and source mix while keeping the async new tab news flow lightweight.</div>
+          </div>
+          <div class="grid cols-2">
+            <div class="setting-row">
+              <div class="setting-title" id="regionTitle">News region</div>
+              <div class="setting-actions">
+                <select class="sel" id="newsCountry">
+                  <option value="">Auto</option>
+                  <option value="RU">Russia</option>
+                  <option value="US">United States</option>
+                  <option value="GB">United Kingdom</option>
+                  <option value="DE">Germany</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-title" id="topicTitle">News theme</div>
+              <div class="setting-actions">
+                <select class="sel" id="newsTopic">
+                  <option value="general">General</option>
+                  <option value="technology">Technology</option>
+                  <option value="business">Business</option>
+                  <option value="sport">Sport</option>
+                  <option value="gaming">Gaming</option>
+                  <option value="science">Science</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-title" id="worldSourcesTitle">World sources</div>
+              <div class="setting-copy" id="worldSourcesCopy">Select the world feed balance used when the theme is set to General.</div>
+              <div class="setting-actions">
+                <select class="sel" id="newsWorldSources">
+                  <option value="balanced">Balanced mix</option>
+                  <option value="wire">Wire-heavy</option>
+                  <option value="public">Public/global</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-title" id="ruSourcesTitle">Russia sources</div>
+              <div class="setting-copy" id="ruSourcesCopy">Independent sources remain the base. Fontanka can be mixed in or prioritized.</div>
+              <div class="setting-actions">
+                <select class="sel" id="newsRuSources">
+                  <option value="independent_fontanka">Independent + Fontanka</option>
+                  <option value="independent">Independent only</option>
+                  <option value="fontanka_first">Fontanka first</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="section-head">
+            <div class="section-title" id="privacyTitle">Privacy</div>
+            <div class="section-copy" id="privacyCopy">Keep core privacy controls in the same internal control panel.</div>
+          </div>
+          <div class="grid">
+            <div class="setting-row">
+              <div class="setting-head">
+                <div class="setting-title" id="adsTitle">Block ads</div>
+                <div class="toggle" id="adsToggle"></div>
+              </div>
+              <div class="setting-copy" id="adsCopy">Basic network filter for ad domains.</div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-head">
+                <div class="setting-title" id="trackersTitle">Block trackers</div>
+                <div class="toggle" id="trackersToggle"></div>
+              </div>
+              <div class="setting-copy" id="trackersCopy">Cuts off common analytics and tracking networks.</div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-head">
+                <div class="setting-title" id="cookiesTitle">Block third-party cookies</div>
+                <div class="toggle" id="cookiesToggle"></div>
+              </div>
+              <div class="setting-copy" id="cookiesCopy">Strips third-party cookie headers from responses.</div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-head">
+                <div class="setting-title" id="dntTitle">DNT + Sec-GPC</div>
+                <div class="toggle" id="dntToggle"></div>
+              </div>
+              <div class="setting-copy" id="dntCopy">Send privacy headers and remove X-Client-Data.</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="section-head">
+            <div class="section-title" id="securityTitle">Security</div>
+            <div class="section-copy" id="securityCopy">Download scanning remains asynchronous and the UI stays responsive.</div>
+          </div>
+          <div class="grid">
+            <div class="setting-row">
+              <div class="setting-title" id="vtTitle">VirusTotal API key</div>
+              <div class="setting-copy" id="vtCopy">Downloaded files are checked by SHA-256 hash after completion. Without an API key, checks are skipped.</div>
+              <div class="setting-actions">
+                <input class="input" id="vtApiKey" type="password" placeholder="Paste VirusTotal API key">
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-head">
+                <div class="setting-title" id="encTitle">Encrypted local data</div>
+                <span class="mono-value">AES / DPAPI</span>
+              </div>
+              <div class="setting-copy" id="encCopy">Quick health check for protected local browser data.</div>
+              <div class="setting-actions">
+                <button class="btn ok" id="checkEncryptionBtn">Check encryption</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="section-head">
+            <div class="section-title" id="updateTitle">Updates</div>
+            <div class="section-copy" id="updateCopy">Phantom can check GitHub releases and offer the latest build without blocking the browser.</div>
+          </div>
+          <div class="setting-row update-card">
+            <div class="setting-head">
+              <div class="setting-title" id="updateStatusTitle">Release channel</div>
+              <div class="badge neutral" id="updateBadge">Idle</div>
+            </div>
+            <div class="setting-copy" id="updateStatusText">No check has been run yet.</div>
+            <div class="setting-actions">
+              <button class="btn subtle" id="checkUpdatesBtn">Check for updates</button>
+              <button class="btn ok" id="downloadUpdateBtn">Open latest release</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="section-head">
+            <div class="section-title" id="emergencyTitle">Emergency</div>
+            <div class="section-copy" id="emergencyCopy">Fast cleanup tools stay available from settings.</div>
+          </div>
+          <div class="grid">
+            <div class="setting-row">
+              <div class="setting-head">
+                <div class="setting-title" id="selfDestructTitle">Self-destruct on close</div>
+                <div class="toggle" id="selfDestructToggle"></div>
+              </div>
+              <div class="setting-copy" id="selfDestructCopy">Wipe session traces when the browser exits.</div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-title" id="panicTitle">Panic mode</div>
+              <div class="setting-copy" id="panicCopy">Close background tabs and return to a clean start page immediately.</div>
+              <div class="setting-actions">
+                <button class="btn danger" id="panicBtn">Run panic now</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+
+const I18N = {
+  en: {
+    eyebrow: 'Browser Control',
+    title: 'Phantom Settings',
+    subtitle: 'Customize search, motion, startup behavior, news sources and privacy without leaving the browser shell.',
+    hint: 'Changes are applied immediately to internal Phantom pages.',
+    openNewTab: 'Open New Tab',
+    openHistory: 'History',
+    openBookmarks: 'Bookmarks',
+    profileTitle: 'Current Profile',
+    statLang: 'Language',
+    statSearch: 'Search',
+    statNews: 'News',
+    aboutTitle: 'About',
+    aboutCopy: 'Pre-beta control page for browser customization, internal pages, onboarding and update tracking.',
+    interfaceTitle: 'Interface',
+    interfaceCopy: 'Keep the browser minimal, dark and responsive while still allowing more control over behavior.',
+    windowButtonsTitle: 'Window buttons side',
+    windowButtonsCopy: 'Choose the side for the browser window controls.',
+    motionTitle: 'Motion level',
+    motionCopy: 'Reduced motion softens page transitions and hover movement on internal Phantom pages.',
+    shieldTitle: 'Blocked counter',
+    shieldCopy: 'Show the blocked requests counter in the browser chrome.',
+    languageTitle: 'Language',
+    languageCopy: 'Internal pages switch language immediately after saving.',
+    browserLangTitle: 'Browser language',
+    searchTitle: 'Search',
+    searchCopy: 'Only external search engines are used. Phantom still does not run its own search system.',
+    engineTitle: 'Search engine',
+    safeTitle: 'Safe search',
+    newsTitle: 'News',
+    newsCopy: 'Tune region, theme and source mix while keeping the async new tab news flow lightweight.',
+    regionTitle: 'News region',
+    topicTitle: 'News theme',
+    worldSourcesTitle: 'World sources',
+    worldSourcesCopy: 'Select the world feed balance used when the theme is set to General.',
+    ruSourcesTitle: 'Russia sources',
+    ruSourcesCopy: 'Independent sources remain the base. Fontanka can be mixed in or prioritized.',
+    privacyTitle: 'Privacy',
+    privacyCopy: 'Keep core privacy controls in the same internal control panel.',
+    adsTitle: 'Block ads',
+    adsCopy: 'Basic network filter for ad domains.',
+    trackersTitle: 'Block trackers',
+    trackersCopy: 'Cuts off common analytics and tracking networks.',
+    cookiesTitle: 'Block third-party cookies',
+    cookiesCopy: 'Strips third-party cookie headers from responses.',
+    dntTitle: 'DNT + Sec-GPC',
+    dntCopy: 'Send privacy headers and remove X-Client-Data.',
+    securityTitle: 'Security',
+    securityCopy: 'Download scanning remains asynchronous and the UI stays responsive.',
+    vtTitle: 'VirusTotal API key',
+    vtCopy: 'Downloaded files are checked by SHA-256 hash after completion. Without an API key, checks are skipped.',
+    encTitle: 'Encrypted local data',
+    encCopy: 'Quick health check for protected local browser data.',
+    checkEncryption: 'Check encryption',
+    updateTitle: 'Updates',
+    updateCopy: 'Phantom can check GitHub releases and offer the latest build without blocking the browser.',
+    updateStatusTitle: 'Release channel',
+    updateIdle: 'No check has been run yet.',
+    updateChecking: 'Checking GitHub releases...',
+    updateReady: 'A newer version is available.',
+    updateFresh: 'You already use the latest published version.',
+    updateError: 'Update check failed.',
+    checkUpdates: 'Check for updates',
+    openRelease: 'Open latest release',
+    emergencyTitle: 'Emergency',
+    emergencyCopy: 'Fast cleanup tools stay available from settings.',
+    selfDestructTitle: 'Self-destruct on close',
+    selfDestructCopy: 'Wipe session traces when the browser exits.',
+    panicTitle: 'Panic mode',
+    panicCopy: 'Close background tabs and return to a clean start page immediately.',
+    panicBtn: 'Run panic now',
+    saved: 'Saved',
+    encryptionOk: 'Encryption works',
+    encryptionFail: 'Encryption check failed',
+    checkFail: 'Check failed',
+    panicDone: 'Panic complete: {count} tabs cleared',
+    panicFail: 'Panic failed'
+  },
+  ru: {
+    eyebrow: 'Управление браузером',
+    title: 'Настройки Phantom',
+    subtitle: 'Настраивайте поиск, анимации, новости и приватность, не выходя из оболочки браузера.',
+    hint: 'Изменения сразу применяются к внутренним страницам Phantom.',
+    openNewTab: 'Новая вкладка',
+    openHistory: 'История',
+    openBookmarks: 'Закладки',
+    profileTitle: 'Текущий профиль',
+    statLang: 'Язык',
+    statSearch: 'Поиск',
+    statNews: 'Новости',
+    aboutTitle: 'О странице',
+    aboutCopy: 'Внутренняя pre-beta страница управления кастомизацией браузера, onboarding и обновлениями.',
+    interfaceTitle: 'Интерфейс',
+    interfaceCopy: 'Сохраняйте минималистичный тёмный стиль браузера, но с более гибким управлением поведением.',
+    windowButtonsTitle: 'Сторона кнопок окна',
+    windowButtonsCopy: 'Выберите сторону для кнопок управления окном браузера.',
+    motionTitle: 'Уровень анимаций',
+    motionCopy: 'Режим reduced motion уменьшает движения и анимации на внутренних страницах Phantom.',
+    shieldTitle: 'Счётчик блокировок',
+    shieldCopy: 'Показывать количество заблокированных запросов в chrome браузера.',
+    languageTitle: 'Язык',
+    languageCopy: 'Язык внутренних страниц меняется сразу после сохранения.',
+    browserLangTitle: 'Язык браузера',
+    searchTitle: 'Поиск',
+    searchCopy: 'Используются только внешние поисковики. Phantom по-прежнему не имеет собственного поиска.',
+    engineTitle: 'Поисковик',
+    safeTitle: 'Безопасный поиск',
+    newsTitle: 'Новости',
+    newsCopy: 'Настраивайте регион, тему и набор источников, сохраняя лёгкую асинхронную загрузку new tab.',
+    regionTitle: 'Регион новостей',
+    topicTitle: 'Тематика новостей',
+    worldSourcesTitle: 'Мировые источники',
+    worldSourcesCopy: 'Выберите баланс мировых источников, используемый для общей новостной ленты.',
+    ruSourcesTitle: 'Источники для России',
+    ruSourcesCopy: 'Независимые медиа остаются основой. Фонтанку можно добавить в смесь или поднять выше.',
+    privacyTitle: 'Приватность',
+    privacyCopy: 'Основные privacy-настройки собраны в одной внутренней панели.',
+    adsTitle: 'Блокировать рекламу',
+    adsCopy: 'Базовый сетевой фильтр рекламных доменов.',
+    trackersTitle: 'Блокировать трекеры',
+    trackersCopy: 'Отсекает основные аналитические и трекинговые сети.',
+    cookiesTitle: 'Блокировать сторонние cookie',
+    cookiesCopy: 'Удаляет сторонние cookie из ответов.',
+    dntTitle: 'DNT + Sec-GPC',
+    dntCopy: 'Отправляет privacy-заголовки и убирает X-Client-Data.',
+    securityTitle: 'Безопасность',
+    securityCopy: 'Проверка загрузок остаётся асинхронной и не блокирует интерфейс.',
+    vtTitle: 'API-ключ VirusTotal',
+    vtCopy: 'Скачанные файлы проверяются по SHA-256 после завершения загрузки. Без ключа проверки пропускаются.',
+    encTitle: 'Шифрование локальных данных',
+    encCopy: 'Быстрая проверка защищённых локальных данных браузера.',
+    checkEncryption: 'Проверить шифрование',
+    updateTitle: 'Обновления',
+    updateCopy: 'Phantom может проверять релизы GitHub и предлагать скачать свежую сборку без блокировки браузера.',
+    updateStatusTitle: 'Канал релизов',
+    updateIdle: 'Проверка ещё не запускалась.',
+    updateChecking: 'Проверяем релизы GitHub...',
+    updateReady: 'Доступна более новая версия.',
+    updateFresh: 'У вас уже установлена последняя опубликованная версия.',
+    updateError: 'Проверка обновлений завершилась ошибкой.',
+    checkUpdates: 'Проверить обновления',
+    openRelease: 'Открыть последний релиз',
+    emergencyTitle: 'Экстренно',
+    emergencyCopy: 'Быстрые инструменты очистки остаются доступны из настроек.',
+    selfDestructTitle: 'Самоуничтожение при закрытии',
+    selfDestructCopy: 'Очищает следы сессии при выходе из браузера.',
+    panicTitle: 'Panic mode',
+    panicCopy: 'Закрывает фоновые вкладки и моментально возвращает на чистую стартовую страницу.',
+    panicBtn: 'Запустить panic',
+    saved: 'Сохранено',
+    encryptionOk: 'Шифрование работает',
+    encryptionFail: 'Проверка шифрования не пройдена',
+    checkFail: 'Ошибка проверки',
+    panicDone: 'Panic завершён: очищено вкладок {count}',
+    panicFail: 'Ошибка panic'
+  }
+};
+
+let cfg = {};
+let updateState = null;
+
+function resolveLang(raw) {
+  const value = String(raw || 'en').toLowerCase();
+  if (value.indexOf('pt-br') === 0) return 'pt-BR';
+  if (value.indexOf('zh') === 0) return 'zh-CN';
+  if (value.indexOf('ru') === 0) return 'ru';
+  if (value.indexOf('es') === 0) return 'es';
+  if (value.indexOf('fr') === 0) return 'fr';
+  if (value.indexOf('de') === 0) return 'de';
+  if (value.indexOf('it') === 0) return 'it';
+  if (value.indexOf('ar') === 0) return 'ar';
+  if (value.indexOf('hi') === 0) return 'hi';
+  if (value.indexOf('ja') === 0) return 'ja';
+  if (value.indexOf('ko') === 0) return 'ko';
+  return 'en';
+}
+
+function tr(key, vars) {
+  const lang = resolveLang(cfg.lang);
+  const dict = I18N[lang] || I18N.en;
+  let text = dict[key] || I18N.en[key] || key;
+  Object.keys(vars || {}).forEach(function(name) {
+    text = text.replace('{' + name + '}', vars[name]);
+  });
+  return text;
+}
+
+function setToggle(id, value) {
+  const el = document.getElementById(id);
+  if (el) el.classList.toggle('on', !!value);
+}
+
+function bindToggle(id, key) {
+  document.getElementById(id).addEventListener('click', async function () {
+    const next = !document.getElementById(id).classList.contains('on');
+    document.getElementById(id).classList.toggle('on', next);
+    await save(key, key === 'motionLevel' ? (next ? 'reduced' : 'full') : next);
+  });
+}
+
+async function save(key, value) {
+  const patch = {};
+  patch[key] = value;
+  cfg = await P.setCfg(patch);
+  cfg.lang = resolveLang(cfg.lang);
+  applyState();
+  toast(tr('saved'));
+}
+
+function toast(message, isError) {
+  const el = document.getElementById('toast');
+  el.textContent = message;
+  el.className = 'on' + (isError ? ' e' : '');
+  clearTimeout(el._timer);
+  el._timer = setTimeout(function() { el.className = isError ? 'e' : ''; }, 2400);
+}
+
+function applyText() {
+  document.documentElement.lang = resolveLang(cfg.lang);
+  document.title = tr('title');
+  document.getElementById('eyebrow').textContent = tr('eyebrow');
+  document.getElementById('title').innerHTML = tr('title').replace('Phantom', 'Phantom <span>Settings</span>').replace('Настройки Phantom', 'Настройки <span>Phantom</span>');
+  document.getElementById('subtitle').textContent = tr('subtitle');
+  document.getElementById('hint').textContent = tr('hint');
+  document.getElementById('openNewTabBtn').textContent = tr('openNewTab');
+  document.getElementById('openHistoryBtn').textContent = tr('openHistory');
+  document.getElementById('openBookmarksBtn').textContent = tr('openBookmarks');
+  document.getElementById('profileTitle').textContent = tr('profileTitle');
+  document.getElementById('statLangLabel').textContent = tr('statLang');
+  document.getElementById('statSearchLabel').textContent = tr('statSearch');
+  document.getElementById('statNewsLabel').textContent = tr('statNews');
+  document.getElementById('aboutTitle').textContent = tr('aboutTitle');
+  document.getElementById('aboutCopy').textContent = tr('aboutCopy');
+  document.getElementById('interfaceTitle').textContent = tr('interfaceTitle');
+  document.getElementById('interfaceCopy').textContent = tr('interfaceCopy');
+  document.getElementById('windowButtonsTitle').textContent = tr('windowButtonsTitle');
+  document.getElementById('windowButtonsCopy').textContent = tr('windowButtonsCopy');
+  document.getElementById('motionTitle').textContent = tr('motionTitle');
+  document.getElementById('motionCopy').textContent = tr('motionCopy');
+  document.getElementById('shieldTitle').textContent = tr('shieldTitle');
+  document.getElementById('shieldCopy').textContent = tr('shieldCopy');
+  document.getElementById('languageTitle').textContent = tr('languageTitle');
+  document.getElementById('languageCopy').textContent = tr('languageCopy');
+  document.getElementById('browserLangTitle').textContent = tr('browserLangTitle');
+  document.getElementById('searchTitle').textContent = tr('searchTitle');
+  document.getElementById('searchCopy').textContent = tr('searchCopy');
+  document.getElementById('engineTitle').textContent = tr('engineTitle');
+  document.getElementById('safeTitle').textContent = tr('safeTitle');
+  document.getElementById('newsTitle').textContent = tr('newsTitle');
+  document.getElementById('newsCopy').textContent = tr('newsCopy');
+  document.getElementById('regionTitle').textContent = tr('regionTitle');
+  document.getElementById('topicTitle').textContent = tr('topicTitle');
+  document.getElementById('worldSourcesTitle').textContent = tr('worldSourcesTitle');
+  document.getElementById('worldSourcesCopy').textContent = tr('worldSourcesCopy');
+  document.getElementById('ruSourcesTitle').textContent = tr('ruSourcesTitle');
+  document.getElementById('ruSourcesCopy').textContent = tr('ruSourcesCopy');
+  document.getElementById('privacyTitle').textContent = tr('privacyTitle');
+  document.getElementById('privacyCopy').textContent = tr('privacyCopy');
+  document.getElementById('adsTitle').textContent = tr('adsTitle');
+  document.getElementById('adsCopy').textContent = tr('adsCopy');
+  document.getElementById('trackersTitle').textContent = tr('trackersTitle');
+  document.getElementById('trackersCopy').textContent = tr('trackersCopy');
+  document.getElementById('cookiesTitle').textContent = tr('cookiesTitle');
+  document.getElementById('cookiesCopy').textContent = tr('cookiesCopy');
+  document.getElementById('dntTitle').textContent = tr('dntTitle');
+  document.getElementById('dntCopy').textContent = tr('dntCopy');
+  document.getElementById('securityTitle').textContent = tr('securityTitle');
+  document.getElementById('securityCopy').textContent = tr('securityCopy');
+  document.getElementById('vtTitle').textContent = tr('vtTitle');
+  document.getElementById('vtCopy').textContent = tr('vtCopy');
+  document.getElementById('encTitle').textContent = tr('encTitle');
+  document.getElementById('encCopy').textContent = tr('encCopy');
+  document.getElementById('checkEncryptionBtn').textContent = tr('checkEncryption');
+  document.getElementById('updateTitle').textContent = tr('updateTitle');
+  document.getElementById('updateCopy').textContent = tr('updateCopy');
+  document.getElementById('updateStatusTitle').textContent = tr('updateStatusTitle');
+  document.getElementById('checkUpdatesBtn').textContent = tr('checkUpdates');
+  document.getElementById('downloadUpdateBtn').textContent = tr('openRelease');
+  document.getElementById('emergencyTitle').textContent = tr('emergencyTitle');
+  document.getElementById('emergencyCopy').textContent = tr('emergencyCopy');
+  document.getElementById('selfDestructTitle').textContent = tr('selfDestructTitle');
+  document.getElementById('selfDestructCopy').textContent = tr('selfDestructCopy');
+  document.getElementById('panicTitle').textContent = tr('panicTitle');
+  document.getElementById('panicCopy').textContent = tr('panicCopy');
+  document.getElementById('panicBtn').textContent = tr('panicBtn');
+}
+
+function applyState() {
+  applyText();
+  setToggle('motionToggle', cfg.motionLevel === 'reduced');
+  setToggle('shieldToggle', cfg.showShield);
+  setToggle('adsToggle', cfg.blockAds);
+  setToggle('trackersToggle', cfg.blockTrackers);
+  setToggle('cookiesToggle', cfg.blockCookies);
+  setToggle('dntToggle', cfg.sendDNT);
+  setToggle('selfDestructToggle', cfg.selfDestruct);
+  document.getElementById('btnSide').value = cfg.btnSide || 'right';
+  document.getElementById('lang').value = cfg.lang || 'en';
+  document.getElementById('searchEngine').value = cfg.searchEngine || 'google';
+  document.getElementById('safeSearch').value = cfg.safeSearch || 'moderate';
+  document.getElementById('newsCountry').value = cfg.newsCountry || '';
+  document.getElementById('newsTopic').value = cfg.newsTopic || 'general';
+  document.getElementById('newsWorldSources').value = cfg.newsWorldSources || 'balanced';
+  document.getElementById('newsRuSources').value = cfg.newsRuSources || 'independent_fontanka';
+  document.getElementById('vtApiKey').value = cfg.vtApiKey || '';
+  document.getElementById('statLang').textContent = document.getElementById('lang').selectedOptions[0].textContent;
+  document.getElementById('statSearch').textContent = document.getElementById('searchEngine').selectedOptions[0].textContent;
+  document.getElementById('statNews').textContent = document.getElementById('newsTopic').selectedOptions[0].textContent;
+  document.documentElement.dataset.motion = cfg.motionLevel || 'full';
+  renderUpdateState();
+}
+
+function renderUpdateState() {
+  const badge = document.getElementById('updateBadge');
+  const text = document.getElementById('updateStatusText');
+  if (!updateState) {
+    badge.className = 'badge neutral';
+    badge.textContent = 'Idle';
+    text.textContent = tr('updateIdle');
+    return;
+  }
+  if (updateState.pending) {
+    badge.className = 'badge neutral';
+    badge.textContent = 'Checking';
+    text.textContent = tr('updateChecking');
+    return;
+  }
+  if (updateState.error) {
+    badge.className = 'badge warn';
+    badge.textContent = 'Error';
+    text.textContent = tr('updateError') + ' ' + updateState.error;
+    return;
+  }
+  if (updateState.hasUpdate) {
+    badge.className = 'badge ok';
+    badge.textContent = 'Update';
+    text.textContent = tr('updateReady') + ' v' + updateState.latestVersion + ' -> GitHub release page.';
+    return;
+  }
+  badge.className = 'badge neutral';
+  badge.textContent = 'Current';
+  text.textContent = tr('updateFresh');
+}
+
+async function checkUpdates(force) {
+  try {
+    updateState = await P.updates(!!force);
+    renderUpdateState();
+    if (updateState && updateState.pending) {
+      for (let i = 0; i < 6 && updateState.pending; i += 1) {
+        await new Promise(function(resolve) { setTimeout(resolve, 700); });
+        updateState = await P.updates(false);
+        renderUpdateState();
+      }
+    }
+  } catch (error) {
+    updateState = { error: error.message || 'Unknown error' };
+    renderUpdateState();
+  }
+}
+
+async function runPanic() {
+  try {
+    const result = await P.panic();
+    toast(tr('panicDone', { count: result.cleared }));
+  } catch (_error) {
+    toast(tr('panicFail'), true);
+  }
+}
+
+async function checkEncryption() {
+  try {
+    const result = await P.secTest();
+    toast(result.ok ? tr('encryptionOk') : tr('encryptionFail'), !result.ok);
+  } catch (_error) {
+    toast(tr('checkFail'), true);
+  }
+}
+
+async function init() {
+  cfg = await P.cfg();
+  cfg.lang = resolveLang(cfg.lang);
+  applyState();
+  try {
+    document.getElementById('versionChip').textContent = 'v' + await P.ver();
+  } catch (_error) {}
+  checkUpdates(false);
+}
+
+document.getElementById('openNewTabBtn').onclick = function () { P.go('phantom://newtab'); };
+document.getElementById('openHistoryBtn').onclick = function () { P.go('phantom://history'); };
+document.getElementById('openBookmarksBtn').onclick = function () { P.go('phantom://bookmarks'); };
+document.getElementById('btnSide').onchange = function (event) { save('btnSide', event.target.value); };
+document.getElementById('lang').onchange = function (event) { save('lang', event.target.value); };
+document.getElementById('searchEngine').onchange = function (event) { save('searchEngine', event.target.value); };
+document.getElementById('safeSearch').onchange = function (event) { save('safeSearch', event.target.value); };
+document.getElementById('newsCountry').onchange = function (event) { save('newsCountry', event.target.value); };
+document.getElementById('newsTopic').onchange = function (event) { save('newsTopic', event.target.value); };
+document.getElementById('newsWorldSources').onchange = function (event) { save('newsWorldSources', event.target.value); };
+document.getElementById('newsRuSources').onchange = function (event) { save('newsRuSources', event.target.value); };
+document.getElementById('vtApiKey').onchange = function (event) { save('vtApiKey', event.target.value); };
+document.getElementById('checkEncryptionBtn').onclick = checkEncryption;
+document.getElementById('checkUpdatesBtn').onclick = function () { checkUpdates(true); };
+document.getElementById('downloadUpdateBtn').onclick = function () {
+  if (updateState && updateState.releaseUrl) {
+    P.openExternal(updateState.releaseUrl);
+  }
+};
+document.getElementById('panicBtn').onclick = runPanic;
+bindToggle('motionToggle', 'motionLevel');
+bindToggle('shieldToggle', 'showShield');
+bindToggle('adsToggle', 'blockAds');
+bindToggle('trackersToggle', 'blockTrackers');
+bindToggle('cookiesToggle', 'blockCookies');
+bindToggle('dntToggle', 'sendDNT');
+bindToggle('selfDestructToggle', 'selfDestruct');
+
+P.on && P.on('cfg', function (nextCfg) {
+  cfg = nextCfg || {};
+  cfg.lang = resolveLang(cfg.lang);
+  applyState();
+});
+
+init();
+</script>
+</body>
+</html>

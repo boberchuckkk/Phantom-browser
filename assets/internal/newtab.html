@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta http-equiv="Content-Security-Policy"
+  content="default-src 'self' phantom: https: http:;
+           style-src 'self' phantom: 'unsafe-inline';
+           script-src 'self' phantom: 'unsafe-inline';
+           img-src https: http: data: blob:;"/>
+<title>New Tab</title>
+<script src="phantom://assets/bridge.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #081018;
+  --bg2: #0d1721;
+  --panel: rgba(15, 24, 36, 0.92);
+  --panel-soft: rgba(255,255,255,0.03);
+  --border: rgba(255,255,255,0.08);
+  --border-strong: rgba(255,255,255,0.16);
+  --text: rgba(255,255,255,0.93);
+  --muted: rgba(255,255,255,0.6);
+  --dim: rgba(255,255,255,0.28);
+  --green: #63e3a3;
+  --green-soft: rgba(99,227,163,0.14);
+  --shadow: 0 18px 50px rgba(0,0,0,0.26);
+  --radius: 24px;
+}
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at top left, rgba(99,227,163,0.12), transparent 30%),
+    radial-gradient(circle at top right, rgba(91,142,255,0.1), transparent 28%),
+    linear-gradient(180deg, var(--bg), var(--bg2));
+  color: var(--text);
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+button, input, select { font: inherit; }
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.14;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+[data-motion="reduced"] *,
+[data-motion="reduced"] *::before,
+[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+.shell {
+  position: fixed;
+  inset: 0;
+  padding: 16px;
+}
+.center {
+  width: min(1200px, 100%);
+  height: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.hero,
+.update-banner,
+.news-wrap {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.hero {
+  padding: 30px 34px 26px;
+  opacity: 0;
+  transform: translateY(12px);
+  animation: fadeUp 0.42s cubic-bezier(.22,1,.36,1) forwards;
+}
+.update-banner {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  border-color: rgba(99,227,163,0.22);
+  background: linear-gradient(135deg, rgba(99,227,163,0.12), rgba(255,255,255,0.03));
+  opacity: 0;
+  transform: translateY(8px);
+}
+.update-banner.show {
+  display: flex;
+  animation: fadeUp 0.32s cubic-bezier(.22,1,.36,1) forwards;
+}
+.update-copy {
+  flex: 1;
+  min-width: 0;
+}
+.update-title {
+  font-size: 14px;
+  font-weight: 700;
+}
+.update-text {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.update-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ghost-btn {
+  min-width: 110px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,0.05);
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+}
+.ghost-btn:hover {
+  background: rgba(255,255,255,0.08);
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+.hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.brand {
+  font-size: 38px;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+}
+.brand span { color: var(--green); }
+.sub {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  border-radius: 999px;
+  border: 1px solid rgba(99,227,163,0.18);
+  background: var(--green-soft);
+  color: var(--green);
+  padding: 8px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.search-wrap {
+  width: min(100%, 1120px);
+}
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 68px;
+  padding: 10px 12px 10px 18px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,0.04);
+}
+.search-bar:focus-within {
+  border-color: rgba(99,227,163,0.34);
+  box-shadow: 0 0 0 4px rgba(99,227,163,0.07);
+}
+.search-mark {
+  color: var(--dim);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+#qi {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--text);
+  font-size: 15px;
+}
+#qi::placeholder { color: var(--dim); }
+.go-btn {
+  flex-shrink: 0;
+  min-width: 132px;
+  height: 46px;
+  padding: 0 18px;
+  border-radius: 14px;
+  border: 1px solid rgba(99,227,163,0.24);
+  background: rgba(99,227,163,0.15);
+  color: var(--green);
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+.go-btn:hover {
+  background: rgba(99,227,163,0.24);
+  transform: translateY(-1px);
+}
+.quick-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.quick {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--panel-soft);
+  color: var(--muted);
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+.quick:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+.news-wrap {
+  flex: 1;
+  min-height: 0;
+  padding: 22px;
+  opacity: 0;
+  transform: translateY(12px);
+  animation: fadeUp 0.48s 0.05s cubic-bezier(.22,1,.36,1) forwards;
+  display: flex;
+  flex-direction: column;
+}
+.news-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.news-title {
+  font-size: 22px;
+  font-weight: 700;
+}
+.news-copy {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.panels {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 16px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,0.03);
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.panel-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--green);
+}
+.panel-copy {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.panel-scroll {
+  min-height: 0;
+  overflow: auto;
+  padding-right: 4px;
+}
+.news-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+.ncard {
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--panel-soft);
+  padding: 16px;
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+.ncard:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+  background: rgba(255,255,255,0.05);
+}
+.nbadge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(99,227,163,0.18);
+  background: rgba(99,227,163,0.08);
+  color: var(--green);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  margin-bottom: 12px;
+}
+.nhead {
+  font-size: 15px;
+  line-height: 1.45;
+  margin-bottom: 10px;
+}
+.ndesc {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.empty {
+  min-height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 18px;
+  border: 1px dashed var(--border);
+  color: var(--muted);
+  text-align: center;
+  padding: 24px;
+}
+.empty.err {
+  color: #ff8f8f;
+}
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: none;
+  pointer-events: auto;
+  align-items: center;
+  justify-content: center;
+  padding: 22px;
+  background: rgba(4,7,12,0.7);
+}
+.overlay.show { display: flex; }
+.modal {
+  position: relative;
+  z-index: 1;
+  pointer-events: auto;
+  width: min(760px, 100%);
+  max-height: calc(100vh - 44px);
+  overflow: auto;
+  border-radius: 26px;
+  border: 1px solid var(--border-strong);
+  background: rgba(13,22,33,0.98);
+  box-shadow: var(--shadow);
+  padding: 24px;
+}
+.modal-kicker {
+  color: var(--green);
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-size: 11px;
+  font-weight: 700;
+}
+.modal h2 {
+  margin-top: 12px;
+  font-size: 30px;
+  line-height: 1.1;
+}
+.modal p {
+  margin-top: 10px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.setup-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+.field {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--panel-soft);
+  padding: 14px;
+}
+.field label {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.field select {
+  width: 100%;
+  height: 42px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,0.04);
+  color: var(--text);
+  padding: 0 12px;
+  outline: none;
+}
+.field option { background: #111821; }
+.list {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+.list-item {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--panel-soft);
+  padding: 14px;
+}
+.list-item strong {
+  display: block;
+  margin-bottom: 5px;
+}
+.actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+}
+.btn {
+  min-width: 132px;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,0.05);
+  color: var(--text);
+  cursor: pointer;
+}
+.btn.primary {
+  border-color: rgba(99,227,163,0.26);
+  background: rgba(99,227,163,0.15);
+  color: var(--green);
+}
+.btn:hover { border-color: var(--border-strong); }
+@keyframes fadeUp {
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media (max-width: 1120px) {
+  .panels { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  body { overflow: auto; }
+  .shell {
+    position: static;
+    min-height: 100vh;
+  }
+  .center {
+    height: auto;
+    min-height: calc(100vh - 32px);
+  }
+  .setup-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .hero { padding: 22px 18px 18px; }
+  .news-wrap { padding: 18px; }
+  .hero-top, .news-head, .actions { flex-direction: column; align-items: stretch; }
+  .brand { font-size: 30px; }
+  .search-bar { padding: 10px 10px 10px 14px; }
+  #qi { font-size: 15px; }
+  .go-btn, .btn { width: 100%; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <main class="center">
+    <section class="hero">
+      <div class="hero-top">
+        <div>
+          <div class="brand">Phan<span>t</span>om</div>
+          <div class="sub" id="subline">Private start page with external search and regional news</div>
+        </div>
+        <div class="chip-row">
+          <div class="chip" id="regionChip">US feed</div>
+        </div>
+      </div>
+
+      <div class="search-wrap">
+        <div class="search-bar">
+          <div class="search-mark" id="searchMark">Search</div>
+          <input id="qi" type="text" autocomplete="off" spellcheck="false" placeholder="Search with Google or enter a URL"/>
+          <button class="go-btn" id="go" type="button">Go</button>
+        </div>
+      </div>
+
+      <div class="quick-row">
+        <button class="quick" type="button" data-url="https://google.com">Google</button>
+        <button class="quick" type="button" data-url="https://github.com">GitHub</button>
+        <button class="quick" type="button" data-url="https://wikipedia.org">Wikipedia</button>
+        <button class="quick" type="button" data-url="https://meduza.io">Meduza</button>
+      </div>
+    </section>
+
+    <section class="update-banner" id="updateBanner" aria-live="polite">
+      <div class="update-copy">
+        <div class="update-title" id="updateBannerTitle">Browser update available</div>
+        <div class="update-text" id="updateBannerText">A newer Phantom build is available on GitHub.</div>
+      </div>
+      <div class="update-actions">
+        <button class="ghost-btn" type="button" id="updateLaterBtn">Later</button>
+        <button class="go-btn" type="button" id="updateDownloadBtn">Download</button>
+      </div>
+    </section>
+
+    <section class="news-wrap">
+      <div class="news-head">
+        <div>
+          <div class="news-title" id="newsTitle">News</div>
+          <div class="news-copy" id="newsCopy">World headlines by default, regional coverage based on your location.</div>
+        </div>
+      </div>
+
+      <div class="panels">
+        <div class="panel" id="regionalPanelWrap">
+          <div class="panel-head">
+            <div class="panel-title" id="regionalTab">Regional</div>
+          </div>
+          <div class="panel-scroll" id="regionalPanel"><div class="empty" id="regionalLoading">Loading regional news...</div></div>
+        </div>
+        <div class="panel" id="worldPanelWrap">
+          <div class="panel-head">
+            <div class="panel-title" id="worldTab">World</div>
+          </div>
+          <div class="panel-scroll" id="worldPanel"><div class="empty" id="worldLoading">Loading world news...</div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal" id="overlayCard"></div>
+</div>
+
+<script>
+'use strict';
+
+const LANGUAGE_NAMES = {
+  en: 'English',
+  ru: 'Русский',
+  es: 'Español',
+  fr: 'Français',
+  de: 'Deutsch',
+  'pt-BR': 'Português (Brasil)',
+  it: 'Italiano',
+  ar: 'العربية',
+  hi: 'हिन्दी',
+  'zh-CN': '简体中文',
+  ja: '日本語',
+  ko: '한국어'
+};
+
+const REGION_NAMES = {
+  en: { auto: 'Auto detect', RU: 'Russia', US: 'United States', GB: 'United Kingdom', DE: 'Germany' },
+  ru: { auto: 'Авто', RU: 'Россия', US: 'США', GB: 'Великобритания', DE: 'Германия' },
+  es: { auto: 'Automático', RU: 'Rusia', US: 'Estados Unidos', GB: 'Reino Unido', DE: 'Alemania' },
+  fr: { auto: 'Auto', RU: 'Russie', US: 'États-Unis', GB: 'Royaume-Uni', DE: 'Allemagne' },
+  de: { auto: 'Auto', RU: 'Russland', US: 'Vereinigte Staaten', GB: 'Vereinigtes Königreich', DE: 'Deutschland' },
+  'pt-BR': { auto: 'Automático', RU: 'Rússia', US: 'Estados Unidos', GB: 'Reino Unido', DE: 'Alemanha' },
+  it: { auto: 'Automatico', RU: 'Russia', US: 'Stati Uniti', GB: 'Regno Unito', DE: 'Germania' },
+  ar: { auto: 'تلقائي', RU: 'روسيا', US: 'الولايات المتحدة', GB: 'المملكة المتحدة', DE: 'ألمانيا' },
+  hi: { auto: 'स्वतः', RU: 'रूस', US: 'संयुक्त राज्य', GB: 'यूनाइटेड किंगडम', DE: 'जर्मनी' },
+  'zh-CN': { auto: '自动', RU: '俄罗斯', US: '美国', GB: '英国', DE: '德国' },
+  ja: { auto: '自動', RU: 'ロシア', US: 'アメリカ合衆国', GB: 'イギリス', DE: 'ドイツ' },
+  ko: { auto: '자동', RU: '러시아', US: '미국', GB: '영국', DE: '독일' }
+};
+
+const I18N = {
+  en: { subline: 'Private start page with external search and regional news', search: 'Search', searchPlaceholder: 'Search with Google or enter a URL', searchButton: 'Go', newsTitle: 'News', newsCopy: 'World headlines by default, regional coverage based on your location.', regional: 'Regional', world: 'World', loadingRegional: 'Loading regional news...', loadingWorld: 'Loading world news...', noNews: 'No news available right now.', loadError: 'Failed to load this news feed.', welcomeKick: 'First setup', welcomeTitle: 'Set up your new tab once', welcomeCopy: 'Pick the basics now. You can change all of them later in settings.', language: 'Language', engine: 'Search engine', newsRegion: 'News region', autoRegion: 'Auto detect', skip: 'Skip', continue: 'Continue', updateKick: 'What is new', updateTitle: 'Phantom has been updated', updateCopy: 'This changelog is shown once after version updates.', close: 'Close', updateLabel: 'Update', setupSearch: 'Search', setupSearchDesc: 'Uses only external search engines from settings.', setupNews: 'News', setupNewsDesc: 'Independent feeds for Russia, world feed by default for everyone else.', regionLabel: 'feed' },
+  ru: { subline: 'Приватная стартовая страница с внешним поиском и региональными новостями', search: 'Поиск', searchPlaceholder: 'Поиск через Google или ввод URL', searchButton: 'Перейти', newsTitle: 'Новости', newsCopy: 'По умолчанию показываются мировые новости и региональная лента по вашему местоположению.', regional: 'Регион', world: 'Мир', loadingRegional: 'Загрузка региональных новостей...', loadingWorld: 'Загрузка мировых новостей...', noNews: 'Сейчас новости недоступны.', loadError: 'Не удалось загрузить эту ленту новостей.', welcomeKick: 'Первичная настройка', welcomeTitle: 'Настройте новую вкладку один раз', welcomeCopy: 'Выберите основные параметры сейчас. Позже их можно изменить в настройках.', language: 'Язык', engine: 'Поисковик', newsRegion: 'Регион новостей', autoRegion: 'Авто', skip: 'Пропустить', continue: 'Продолжить', updateKick: 'Что нового', updateTitle: 'Phantom был обновлён', updateCopy: 'Этот changelog показывается один раз после обновления версии.', close: 'Закрыть', updateLabel: 'Обновление', setupSearch: 'Поиск', setupSearchDesc: 'Используются только внешние поисковики из настроек.', setupNews: 'Новости', setupNewsDesc: 'Для России используются независимые источники, для остальных по умолчанию доступна мировая лента.', regionLabel: 'лента' },
+  es: { subline: 'Página de inicio privada con búsqueda externa y noticias regionales', search: 'Buscar', searchPlaceholder: 'Buscar con Google o introducir una URL', searchButton: 'Ir', newsTitle: 'Noticias', newsCopy: 'Titulares globales por defecto y cobertura regional según tu ubicación.', regional: 'Regional', world: 'Mundo', loadingRegional: 'Cargando noticias regionales...', loadingWorld: 'Cargando noticias globales...', noNews: 'No hay noticias disponibles en este momento.', loadError: 'No se pudo cargar esta fuente de noticias.', welcomeKick: 'Configuración inicial', welcomeTitle: 'Configura tu nueva pestaña una sola vez', welcomeCopy: 'Elige lo básico ahora. Luego podrás cambiarlo en ajustes.', language: 'Idioma', engine: 'Buscador', newsRegion: 'Región de noticias', autoRegion: 'Detección automática', skip: 'Omitir', continue: 'Continuar', updateKick: 'Novedades', updateTitle: 'Phantom se ha actualizado', updateCopy: 'Este changelog se muestra una sola vez después de cada actualización.', close: 'Cerrar', updateLabel: 'Actualización', setupSearch: 'Búsqueda', setupSearchDesc: 'Usa solo buscadores externos desde los ajustes.', setupNews: 'Noticias', setupNewsDesc: 'Fuentes independientes para Rusia y noticias globales por defecto para todos los demás.', regionLabel: 'fuente' },
+  fr: { subline: 'Page de démarrage privée avec recherche externe et actualités régionales', search: 'Recherche', searchPlaceholder: 'Rechercher avec Google ou saisir une URL', searchButton: 'Aller', newsTitle: 'Actualités', newsCopy: 'Actualités mondiales par défaut et couverture régionale selon votre position.', regional: 'Régional', world: 'Monde', loadingRegional: 'Chargement des actualités régionales...', loadingWorld: 'Chargement des actualités mondiales...', noNews: 'Aucune actualité disponible pour le moment.', loadError: 'Impossible de charger cette source d’actualités.', welcomeKick: 'Première configuration', welcomeTitle: 'Configurez votre nouvel onglet une seule fois', welcomeCopy: 'Choisissez l’essentiel maintenant. Vous pourrez tout modifier plus tard dans les paramètres.', language: 'Langue', engine: 'Moteur de recherche', newsRegion: 'Région des actualités', autoRegion: 'Détection automatique', skip: 'Ignorer', continue: 'Continuer', updateKick: 'Nouveautés', updateTitle: 'Phantom a été mis à jour', updateCopy: 'Ce changelog ne s’affiche qu’une seule fois après une mise à jour.', close: 'Fermer', updateLabel: 'Mise à jour', setupSearch: 'Recherche', setupSearchDesc: 'Utilise uniquement des moteurs externes définis dans les paramètres.', setupNews: 'Actualités', setupNewsDesc: 'Sources indépendantes pour la Russie, flux mondial par défaut pour tous les autres.', regionLabel: 'flux' },
+  de: { subline: 'Private Startseite mit externer Suche und regionalen Nachrichten', search: 'Suche', searchPlaceholder: 'Mit Google suchen oder eine URL eingeben', searchButton: 'Los', newsTitle: 'Nachrichten', newsCopy: 'Standardmäßig Welt-Nachrichten und regionale Berichte je nach Standort.', regional: 'Regional', world: 'Welt', loadingRegional: 'Regionale Nachrichten werden geladen...', loadingWorld: 'Weltnachrichten werden geladen...', noNews: 'Derzeit sind keine Nachrichten verfügbar.', loadError: 'Dieser Nachrichten-Feed konnte nicht geladen werden.', welcomeKick: 'Ersteinrichtung', welcomeTitle: 'Richten Sie Ihren neuen Tab einmal ein', welcomeCopy: 'Wählen Sie jetzt das Wesentliche. Alles kann später in den Einstellungen geändert werden.', language: 'Sprache', engine: 'Suchmaschine', newsRegion: 'Nachrichtenregion', autoRegion: 'Automatisch erkennen', skip: 'Überspringen', continue: 'Weiter', updateKick: 'Neuigkeiten', updateTitle: 'Phantom wurde aktualisiert', updateCopy: 'Dieses Changelog wird nach Versionsupdates nur einmal angezeigt.', close: 'Schließen', updateLabel: 'Update', setupSearch: 'Suche', setupSearchDesc: 'Verwendet nur externe Suchmaschinen aus den Einstellungen.', setupNews: 'Nachrichten', setupNewsDesc: 'Unabhängige Quellen für Russland, standardmäßig Welt-Feed für alle anderen.', regionLabel: 'Feed' },
+  'pt-BR': { subline: 'Página inicial privada com busca externa e notícias regionais', search: 'Pesquisar', searchPlaceholder: 'Pesquise com o Google ou digite uma URL', searchButton: 'Ir', newsTitle: 'Notícias', newsCopy: 'Manchetes globais por padrão e cobertura regional conforme sua localização.', regional: 'Regional', world: 'Mundo', loadingRegional: 'Carregando notícias regionais...', loadingWorld: 'Carregando notícias globais...', noNews: 'Nenhuma notícia disponível no momento.', loadError: 'Falha ao carregar esta fonte de notícias.', welcomeKick: 'Configuração inicial', welcomeTitle: 'Configure sua nova guia uma vez', welcomeCopy: 'Escolha o básico agora. Depois você poderá mudar tudo nas configurações.', language: 'Idioma', engine: 'Mecanismo de busca', newsRegion: 'Região de notícias', autoRegion: 'Detectar automaticamente', skip: 'Pular', continue: 'Continuar', updateKick: 'Novidades', updateTitle: 'Phantom foi atualizado', updateCopy: 'Este changelog é mostrado apenas uma vez após atualizações de versão.', close: 'Fechar', updateLabel: 'Atualização', setupSearch: 'Busca', setupSearchDesc: 'Usa apenas mecanismos externos definidos nas configurações.', setupNews: 'Notícias', setupNewsDesc: 'Fontes independentes para a Rússia e feed mundial por padrão para os demais.', regionLabel: 'feed' },
+  it: { subline: 'Pagina iniziale privata con ricerca esterna e notizie regionali', search: 'Cerca', searchPlaceholder: 'Cerca con Google o inserisci un URL', searchButton: 'Vai', newsTitle: 'Notizie', newsCopy: 'Titoli globali per impostazione predefinita e copertura regionale in base alla tua posizione.', regional: 'Regionale', world: 'Mondo', loadingRegional: 'Caricamento notizie regionali...', loadingWorld: 'Caricamento notizie mondiali...', noNews: 'Nessuna notizia disponibile al momento.', loadError: 'Impossibile caricare questo feed di notizie.', welcomeKick: 'Configurazione iniziale', welcomeTitle: 'Configura la nuova scheda una sola volta', welcomeCopy: 'Scegli ora le basi. Potrai cambiare tutto più tardi nelle impostazioni.', language: 'Lingua', engine: 'Motore di ricerca', newsRegion: 'Regione notizie', autoRegion: 'Rilevamento automatico', skip: 'Salta', continue: 'Continua', updateKick: 'Novità', updateTitle: 'Phantom è stato aggiornato', updateCopy: 'Questo changelog viene mostrato una sola volta dopo gli aggiornamenti.', close: 'Chiudi', updateLabel: 'Aggiornamento', setupSearch: 'Ricerca', setupSearchDesc: 'Usa solo motori esterni definiti nelle impostazioni.', setupNews: 'Notizie', setupNewsDesc: 'Fonti indipendenti per la Russia e feed globale predefinito per tutti gli altri.', regionLabel: 'feed' },
+  ar: { subline: 'صفحة بداية خاصة مع بحث خارجي وأخبار إقليمية', search: 'بحث', searchPlaceholder: 'ابحث عبر Google أو أدخل عنوان URL', searchButton: 'اذهب', newsTitle: 'الأخبار', newsCopy: 'عناوين عالمية افتراضية وتغطية إقليمية حسب موقعك.', regional: 'إقليمي', world: 'العالم', loadingRegional: 'جارٍ تحميل الأخبار الإقليمية...', loadingWorld: 'جارٍ تحميل أخبار العالم...', noNews: 'لا توجد أخبار متاحة الآن.', loadError: 'تعذر تحميل هذا المصدر الإخباري.', welcomeKick: 'الإعداد الأولي', welcomeTitle: 'قم بإعداد علامة التبويب الجديدة مرة واحدة', welcomeCopy: 'اختر الأساسيات الآن. يمكنك تغيير كل شيء لاحقاً من الإعدادات.', language: 'اللغة', engine: 'محرك البحث', newsRegion: 'منطقة الأخبار', autoRegion: 'اكتشاف تلقائي', skip: 'تخطي', continue: 'متابعة', updateKick: 'ما الجديد', updateTitle: 'تم تحديث Phantom', updateCopy: 'يظهر سجل التغييرات هذا مرة واحدة فقط بعد تحديث الإصدار.', close: 'إغلاق', updateLabel: 'تحديث', setupSearch: 'البحث', setupSearchDesc: 'يستخدم فقط محركات البحث الخارجية من الإعدادات.', setupNews: 'الأخبار', setupNewsDesc: 'مصادر مستقلة لروسيا وخلاصة عالمية افتراضية للجميع.', regionLabel: 'خلاصة' },
+  hi: { subline: 'बाहरी खोज और क्षेत्रीय समाचारों वाला निजी प्रारंभ पृष्ठ', search: 'खोज', searchPlaceholder: 'Google से खोजें या URL दर्ज करें', searchButton: 'जाएँ', newsTitle: 'समाचार', newsCopy: 'डिफ़ॉल्ट रूप से वैश्विक सुर्खियाँ और आपके स्थान के अनुसार क्षेत्रीय कवरेज।', regional: 'क्षेत्रीय', world: 'विश्व', loadingRegional: 'क्षेत्रीय समाचार लोड हो रहे हैं...', loadingWorld: 'विश्व समाचार लोड हो रहे हैं...', noNews: 'इस समय कोई समाचार उपलब्ध नहीं है।', loadError: 'यह समाचार फ़ीड लोड नहीं हो सकी।', welcomeKick: 'प्रारंभिक सेटअप', welcomeTitle: 'अपना नया टैब एक बार सेट करें', welcomeCopy: 'अभी बुनियादी विकल्प चुनें। बाद में आप सब कुछ सेटिंग्स में बदल सकते हैं।', language: 'भाषा', engine: 'सर्च इंजन', newsRegion: 'समाचार क्षेत्र', autoRegion: 'स्वतः पहचान', skip: 'छोड़ें', continue: 'जारी रखें', updateKick: 'नया क्या है', updateTitle: 'Phantom अपडेट हो गया है', updateCopy: 'यह changelog संस्करण अपडेट के बाद केवल एक बार दिखाया जाता है।', close: 'बंद करें', updateLabel: 'अपडेट', setupSearch: 'खोज', setupSearchDesc: 'सेटिंग्स में दिए गए केवल बाहरी सर्च इंजन का उपयोग करता है।', setupNews: 'समाचार', setupNewsDesc: 'रूस के लिए स्वतंत्र स्रोत और बाकी सभी के लिए डिफ़ॉल्ट विश्व फ़ीड।', regionLabel: 'फ़ीड' },
+  'zh-CN': { subline: '带有外部搜索和区域新闻的私密起始页', search: '搜索', searchPlaceholder: '使用 Google 搜索或输入 URL', searchButton: '前往', newsTitle: '新闻', newsCopy: '默认显示全球新闻，并根据你的位置显示区域新闻。', regional: '地区', world: '全球', loadingRegional: '正在加载地区新闻...', loadingWorld: '正在加载全球新闻...', noNews: '当前暂无可用新闻。', loadError: '无法加载该新闻源。', welcomeKick: '初始设置', welcomeTitle: '一次性设置你的新标签页', welcomeCopy: '现在先选择基础项，之后都可以在设置中修改。', language: '语言', engine: '搜索引擎', newsRegion: '新闻区域', autoRegion: '自动检测', skip: '跳过', continue: '继续', updateKick: '更新内容', updateTitle: 'Phantom 已更新', updateCopy: '此更新日志会在版本更新后仅显示一次。', close: '关闭', updateLabel: '更新', setupSearch: '搜索', setupSearchDesc: '仅使用设置中的外部搜索引擎。', setupNews: '新闻', setupNewsDesc: '俄罗斯使用独立来源，其他地区默认使用全球新闻流。', regionLabel: '源' },
+  ja: { subline: '外部検索と地域ニュースを備えたプライベートな開始ページ', search: '検索', searchPlaceholder: 'Google で検索するか URL を入力', searchButton: '移動', newsTitle: 'ニュース', newsCopy: 'デフォルトで世界の見出しを表示し、位置情報に基づく地域ニュースも表示します。', regional: '地域', world: '世界', loadingRegional: '地域ニュースを読み込み中...', loadingWorld: '世界ニュースを読み込み中...', noNews: '現在利用できるニュースはありません。', loadError: 'このニュースフィードを読み込めませんでした。', welcomeKick: '初期設定', welcomeTitle: '新しいタブを一度だけ設定', welcomeCopy: 'まず基本項目を選んでください。後から設定で変更できます。', language: '言語', engine: '検索エンジン', newsRegion: 'ニュース地域', autoRegion: '自動検出', skip: 'スキップ', continue: '続行', updateKick: '新着情報', updateTitle: 'Phantom が更新されました', updateCopy: 'この changelog はバージョン更新後に一度だけ表示されます。', close: '閉じる', updateLabel: '更新', setupSearch: '検索', setupSearchDesc: '設定で選んだ外部検索エンジンのみを使用します。', setupNews: 'ニュース', setupNewsDesc: 'ロシア向けには独立系ソース、それ以外は世界フィードを既定で使用します。', regionLabel: 'フィード' },
+  ko: { subline: '외부 검색과 지역 뉴스를 제공하는 비공개 시작 페이지', search: '검색', searchPlaceholder: 'Google로 검색하거나 URL을 입력하세요', searchButton: '이동', newsTitle: '뉴스', newsCopy: '기본적으로 세계 헤드라인을 표시하고 위치에 따라 지역 뉴스를 제공합니다.', regional: '지역', world: '세계', loadingRegional: '지역 뉴스 불러오는 중...', loadingWorld: '세계 뉴스 불러오는 중...', noNews: '지금은 이용 가능한 뉴스가 없습니다.', loadError: '이 뉴스 피드를 불러오지 못했습니다.', welcomeKick: '초기 설정', welcomeTitle: '새 탭을 한 번만 설정하세요', welcomeCopy: '지금 기본 항목을 선택하세요. 나중에 설정에서 모두 바꿀 수 있습니다.', language: '언어', engine: '검색 엔진', newsRegion: '뉴스 지역', autoRegion: '자동 감지', skip: '건너뛰기', continue: '계속', updateKick: '새로운 내용', updateTitle: 'Phantom이 업데이트되었습니다', updateCopy: '이 changelog는 버전 업데이트 후 한 번만 표시됩니다.', close: '닫기', updateLabel: '업데이트', setupSearch: '검색', setupSearchDesc: '설정에 있는 외부 검색 엔진만 사용합니다.', setupNews: '뉴스', setupNewsDesc: '러시아에는 독립 언론 소스를, 그 외에는 기본적으로 세계 피드를 사용합니다.', regionLabel: '피드' }
+};
+
+const state = {
+  cfg: { searchEngine: 'google', lang: 'en', newsCountry: '' },
+  meta: null,
+  update: null,
+  region: { country: 'US', region: '', city: '' },
+  newsPollTimer: null,
+  onboardingBusy: false,
+  overlayVisible: false,
+  activePanel: 'world'
+};
+
+function resolveLang(raw) {
+  const value = String(raw || 'en').toLowerCase();
+  if (value.indexOf('pt-br') === 0) return 'pt-BR';
+  if (value.indexOf('zh') === 0) return 'zh-CN';
+  if (value.indexOf('ru') === 0) return 'ru';
+  if (value.indexOf('es') === 0) return 'es';
+  if (value.indexOf('fr') === 0) return 'fr';
+  if (value.indexOf('de') === 0) return 'de';
+  if (value.indexOf('it') === 0) return 'it';
+  if (value.indexOf('ar') === 0) return 'ar';
+  if (value.indexOf('hi') === 0) return 'hi';
+  if (value.indexOf('ja') === 0) return 'ja';
+  if (value.indexOf('ko') === 0) return 'ko';
+  return 'en';
+}
+
+function dict() {
+  return I18N[resolveLang(state.cfg.lang)] || I18N.en;
+}
+
+function tf(key, fallback) {
+  const value = dict()[key];
+  return value && value !== key ? value : fallback;
+}
+
+function esc(value) {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function engineSearchUrl(query) {
+  const q = encodeURIComponent(String(query || '').trim());
+  const safe = String(state.cfg.safeSearch || 'moderate');
+  switch (state.cfg.searchEngine) {
+    case 'bing': return 'https://www.bing.com/search?q=' + q + '&adlt=' + (safe === 'strict' ? 'strict' : safe === 'off' ? 'off' : 'moderate');
+    case 'duckduckgo': return 'https://duckduckgo.com/?q=' + q + (safe === 'strict' ? '&kp=1' : safe === 'off' ? '&kp=-2' : '');
+    default: return 'https://www.google.com/search?q=' + q + (safe === 'strict' ? '&safe=active' : safe === 'off' ? '&safe=off' : '');
+  }
+}
+
+function navigate(target) {
+  const value = String(target || '').trim();
+  if (!value) return;
+  if (/^https?:\/\//i.test(value)) {
+    P.go(value);
+    return;
+  }
+  if (/^[a-zA-Z0-9-]+(\.[a-zA-Z]{2,})(\/.*)?$/.test(value) && value.indexOf(' ') === -1) {
+    P.go('https://' + value);
+    return;
+  }
+  P.go(engineSearchUrl(value));
+}
+
+function setText() {
+  const t = dict();
+  document.documentElement.lang = resolveLang(state.cfg.lang);
+  document.documentElement.dataset.motion = state.cfg.motionLevel || 'full';
+  document.title = 'New Tab';
+  document.getElementById('subline').textContent = t.subline;
+  document.getElementById('searchMark').textContent = t.search;
+  document.getElementById('qi').placeholder = t.searchPlaceholder;
+  document.getElementById('go').textContent = t.searchButton;
+  document.getElementById('newsTitle').textContent = t.newsTitle;
+  document.getElementById('newsCopy').textContent = t.newsCopy;
+  document.getElementById('regionalTab').textContent = t.regional;
+  document.getElementById('worldTab').textContent = t.world;
+  document.getElementById('regionalLoading').textContent = t.loadingRegional;
+  document.getElementById('worldLoading').textContent = t.loadingWorld;
+  document.getElementById('regionChip').textContent = (state.region.country || 'US') + ' ' + t.regionLabel;
+  document.getElementById('updateBannerTitle').textContent = tf('updateAvailableTitle', 'Browser update available');
+  document.getElementById('updateLaterBtn').textContent = tf('updateLater', 'Later');
+  document.getElementById('updateDownloadBtn').textContent = tf('updateDownload', 'Download');
+  renderUpdateBanner();
+}
+
+function renderUpdateBanner() {
+  const banner = document.getElementById('updateBanner');
+  const text = document.getElementById('updateBannerText');
+  const update = state.update;
+  if (!banner || !text) return;
+
+  if (!update || update.pending || !update.hasUpdate) {
+    banner.classList.remove('show');
+    return;
+  }
+
+  text.textContent = 'v' + (update.latestVersion || '?') + ' is available on GitHub. Current build: v' +
+    (update.currentVersion || '?') + '.';
+  banner.classList.add('show');
+}
+
+async function checkForUpdates() {
+  if (!P.updates) return;
+  try {
+    state.update = await P.updates(false);
+    for (let attempt = 0; state.update && state.update.pending && attempt < 6; ++attempt) {
+      await new Promise(function(resolve) { setTimeout(resolve, 700); });
+      state.update = await P.updates(false);
+    }
+  } catch (_error) {
+    state.update = null;
+  }
+  renderUpdateBanner();
+}
+
+function renderNews(panelId, items, isError) {
+  const root = document.getElementById(panelId);
+  const t = dict();
+  if (!items || !items.length) {
+    root.innerHTML = '<div class="empty' + (isError ? ' err' : '') + '">' + esc(isError ? t.loadError : t.noNews) + '</div>';
+    return;
+  }
+
+  root.innerHTML = '<div class="news-grid">' + items.map(function (item) {
+    return '<article class="ncard" data-url="' + esc(item.link) + '">' +
+      '<div class="nbadge">' + esc(item.source || t.regionLabel) + '</div>' +
+      '<div class="nhead">' + esc(item.title) + '</div>' +
+      '<div class="ndesc">' + esc(item.desc || '') + '</div>' +
+    '</article>';
+  }).join('') + '</div>';
+
+  root.querySelectorAll('.ncard').forEach(function (node) {
+    node.addEventListener('click', function () {
+      navigate(node.getAttribute('data-url'));
+    });
+  });
+}
+
+function stopNewsPolling() {
+  if (state.newsPollTimer) {
+    clearTimeout(state.newsPollTimer);
+    state.newsPollTimer = null;
+  }
+}
+
+function renderLoadingNews() {
+  const t = dict();
+  document.getElementById('regionalPanel').innerHTML = '<div class="empty">' + esc(t.loadingRegional) + '</div>';
+  document.getElementById('worldPanel').innerHTML = '<div class="empty">' + esc(t.loadingWorld) + '</div>';
+}
+
+async function loadNews() {
+  stopNewsPolling();
+  renderLoadingNews();
+  try {
+    const country = state.cfg.newsCountry || state.region.country || 'US';
+    const data = await P.news(country);
+    const regional = data.regional || [];
+    const world = data.world || [];
+    const hasAnyItems = regional.length > 0 || world.length > 0;
+    const hasError = !!data.error && !hasAnyItems;
+
+    renderNews('regionalPanel', regional, hasError);
+    renderNews('worldPanel', world, hasError);
+
+    if (data.pending) {
+      state.newsPollTimer = setTimeout(function () {
+        loadNews();
+      }, hasAnyItems ? 2500 : 1200);
+    }
+  } catch (_error) {
+    renderNews('regionalPanel', [], true);
+    renderNews('worldPanel', [], true);
+  }
+}
+
+function closeOverlay() {
+  state.overlayVisible = false;
+  document.getElementById('overlay').classList.remove('show');
+  document.getElementById('overlayCard').innerHTML = '';
+}
+
+function renderLanguageOptions(selected) {
+  return Object.keys(LANGUAGE_NAMES).map(function (code) {
+    return '<option value="' + esc(code) + '"' + (selected === code ? ' selected' : '') + '>' + esc(LANGUAGE_NAMES[code]) + '</option>';
+  }).join('');
+}
+
+function renderRegionOptions(selected) {
+  const names = REGION_NAMES[resolveLang(state.cfg.lang)] || REGION_NAMES.en;
+  return '<option value="">' + esc(names.auto) + '</option>' +
+    '<option value="RU"' + (selected === 'RU' ? ' selected' : '') + '>' + esc(names.RU) + '</option>' +
+    '<option value="US"' + (selected === 'US' ? ' selected' : '') + '>' + esc(names.US) + '</option>' +
+    '<option value="GB"' + (selected === 'GB' ? ' selected' : '') + '>' + esc(names.GB) + '</option>' +
+    '<option value="DE"' + (selected === 'DE' ? ' selected' : '') + '>' + esc(names.DE) + '</option>';
+}
+
+function renderTopicOptions(selected) {
+  return '<option value="general"' + (selected === 'general' ? ' selected' : '') + '>General</option>' +
+    '<option value="technology"' + (selected === 'technology' ? ' selected' : '') + '>Technology</option>' +
+    '<option value="business"' + (selected === 'business' ? ' selected' : '') + '>Business</option>' +
+    '<option value="sport"' + (selected === 'sport' ? ' selected' : '') + '>Sport</option>' +
+    '<option value="gaming"' + (selected === 'gaming' ? ' selected' : '') + '>Gaming</option>' +
+    '<option value="science"' + (selected === 'science' ? ' selected' : '') + '>Science</option>';
+}
+
+function renderWorldSourceOptions(selected) {
+  return '<option value="balanced"' + (selected === 'balanced' ? ' selected' : '') + '>Balanced mix</option>' +
+    '<option value="wire"' + (selected === 'wire' ? ' selected' : '') + '>Wire-heavy</option>' +
+    '<option value="public"' + (selected === 'public' ? ' selected' : '') + '>Public / global</option>';
+}
+
+function renderRuSourceOptions(selected) {
+  return '<option value="independent_fontanka"' + (selected === 'independent_fontanka' ? ' selected' : '') + '>Independent + Fontanka</option>' +
+    '<option value="independent"' + (selected === 'independent' ? ' selected' : '') + '>Independent only</option>' +
+    '<option value="fontanka_first"' + (selected === 'fontanka_first' ? ' selected' : '') + '>Fontanka first</option>';
+}
+
+async function completeOnboarding() {
+  if (state.onboardingBusy) return;
+  state.onboardingBusy = true;
+  const saveButton = document.getElementById('saveSetup');
+  const skipButton = document.getElementById('skipSetup');
+  if (saveButton) saveButton.disabled = true;
+  if (skipButton) skipButton.disabled = true;
+  try {
+    await P.setCfg({
+      lang: document.getElementById('setupLang').value,
+      searchEngine: document.getElementById('setupEngine').value,
+      safeSearch: document.getElementById('setupSafe').value,
+      newsCountry: document.getElementById('setupRegion').value,
+      newsTopic: document.getElementById('setupTopic').value,
+      newsWorldSources: document.getElementById('setupWorldSources').value,
+      newsRuSources: document.getElementById('setupRuSources').value,
+      motionLevel: document.getElementById('setupMotion').value
+    });
+    await P.frDone();
+    state.cfg = await P.cfg();
+    state.cfg.lang = resolveLang(state.cfg.lang);
+    setText();
+    closeOverlay();
+    loadNews();
+  } finally {
+    state.onboardingBusy = false;
+    if (saveButton) saveButton.disabled = false;
+    if (skipButton) skipButton.disabled = false;
+  }
+}
+
+function showSetupOverlay() {
+  const t = dict();
+  const card = document.getElementById('overlayCard');
+  const overlay = document.getElementById('overlay');
+
+  card.innerHTML =
+    '<div class="modal-kicker">' + esc(t.welcomeKick) + '</div>' +
+    '<h2>' + esc(t.welcomeTitle) + '</h2>' +
+    '<p>' + esc(t.welcomeCopy) + '</p>' +
+    '<div class="setup-grid">' +
+      '<div class="field"><label>' + esc(t.language) + '</label><select id="setupLang">' + renderLanguageOptions(state.cfg.lang || 'en') + '</select></div>' +
+      '<div class="field"><label>' + esc(t.engine) + '</label><select id="setupEngine">' +
+        '<option value="google">Google</option><option value="bing">Bing</option><option value="duckduckgo">DuckDuckGo</option></select></div>' +
+      '<div class="field"><label>Safe search</label><select id="setupSafe"><option value="moderate">Moderate</option><option value="strict">Strict</option><option value="off">Off</option></select></div>' +
+      '<div class="field"><label>' + esc(t.newsRegion) + '</label><select id="setupRegion">' + renderRegionOptions(state.cfg.newsCountry || '') + '</select></div>' +
+      '<div class="field"><label>News theme</label><select id="setupTopic">' + renderTopicOptions(state.cfg.newsTopic || 'general') + '</select></div>' +
+      '<div class="field"><label>World sources</label><select id="setupWorldSources">' + renderWorldSourceOptions(state.cfg.newsWorldSources || 'balanced') + '</select></div>' +
+      '<div class="field"><label>Russia sources</label><select id="setupRuSources">' + renderRuSourceOptions(state.cfg.newsRuSources || 'independent_fontanka') + '</select></div>' +
+      '<div class="field"><label>Motion</label><select id="setupMotion"><option value="full">Full</option><option value="reduced">Reduced</option></select></div>' +
+    '</div>' +
+    '<div class="list">' +
+      '<div class="list-item"><strong>' + esc(t.setupSearch) + '</strong><span>' + esc(t.setupSearchDesc) + '</span></div>' +
+      '<div class="list-item"><strong>' + esc(t.setupNews) + '</strong><span>' + esc(t.setupNewsDesc) + '</span></div>' +
+    '</div>' +
+    '<div class="actions"><button class="btn" type="button" id="skipSetup">' + esc(t.skip) + '</button><button class="btn primary" type="button" id="saveSetup">' + esc(t.continue) + '</button></div>';
+
+  state.overlayVisible = true;
+  overlay.classList.add('show');
+  document.getElementById('setupEngine').value = state.cfg.searchEngine || 'google';
+  document.getElementById('setupSafe').value = state.cfg.safeSearch || 'moderate';
+  document.getElementById('setupMotion').value = state.cfg.motionLevel || 'full';
+}
+
+function showUpdateOverlay() {
+  const t = dict();
+  const card = document.getElementById('overlayCard');
+  const overlay = document.getElementById('overlay');
+  const notes = (state.meta && state.meta.releaseNotes) || [];
+
+  card.innerHTML =
+    '<div class="modal-kicker">' + esc(t.updateKick) + '</div>' +
+    '<h2>' + esc(t.updateTitle + ' ' + (state.meta.version || '')) + '</h2>' +
+    '<p>' + esc(t.updateCopy) + '</p>' +
+    '<div class="list">' + notes.map(function (item) {
+      return '<div class="list-item"><strong>' + esc(t.updateLabel) + '</strong><span>' + esc(item) + '</span></div>';
+    }).join('') + '</div>' +
+    '<div class="actions"><div></div><button class="btn primary" type="button" id="ackUpdate">' + esc(t.close) + '</button></div>';
+
+  state.overlayVisible = true;
+  overlay.classList.add('show');
+}
+
+async function maybeShowOverlay() {
+  try {
+    state.meta = await P.meta();
+  } catch (_error) {
+    state.meta = null;
+  }
+  if (!state.meta) return false;
+  if (state.meta.firstRun) {
+    showSetupOverlay();
+    return true;
+  }
+  if (state.meta.lastVer && state.meta.lastVer !== state.meta.version) {
+    showUpdateOverlay();
+    return true;
+  }
+  return false;
+}
+
+function bindUi() {
+  document.getElementById('go').addEventListener('click', function () {
+    navigate(document.getElementById('qi').value);
+  });
+
+  document.getElementById('qi').addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') {
+      navigate(event.target.value);
+    }
+  });
+
+  document.querySelectorAll('.quick[data-url]').forEach(function (node) {
+    node.addEventListener('click', function () {
+      navigate(node.getAttribute('data-url'));
+    });
+  });
+
+  document.getElementById('updateLaterBtn').addEventListener('click', function () {
+    document.getElementById('updateBanner').classList.remove('show');
+  });
+
+  document.getElementById('updateDownloadBtn').addEventListener('click', function () {
+    if (!state.update || !state.update.releaseUrl) return;
+    if (P.openExternal) {
+      P.openExternal(state.update.releaseUrl);
+      return;
+    }
+    P.openTab(state.update.releaseUrl);
+  });
+
+  document.getElementById('overlayCard').addEventListener('click', async function (event) {
+    const target = event.target;
+    if (!(target instanceof HTMLElement)) return;
+
+    if (target.id === 'skipSetup' || target.id === 'saveSetup') {
+      event.preventDefault();
+      event.stopPropagation();
+      await completeOnboarding();
+      return;
+    }
+
+    if (target.id === 'ackUpdate') {
+      event.preventDefault();
+      event.stopPropagation();
+      await P.ackVersion();
+      closeOverlay();
+      loadNews();
+    }
+  });
+}
+
+async function init() {
+  if (typeof P === 'undefined') return;
+
+  try {
+    state.cfg = Object.assign(state.cfg, await P.cfg());
+    state.cfg.lang = resolveLang(state.cfg.lang);
+  } catch (_error) {}
+
+  try {
+    state.region = await P.region();
+  } catch (_error) {}
+
+  setText();
+  bindUi();
+  checkForUpdates();
+  const overlayShown = await maybeShowOverlay();
+  if (!overlayShown) {
+    loadNews();
+  }
+
+  try {
+    P.on('cfg', function (cfg) {
+      state.cfg = Object.assign({}, state.cfg, cfg || {});
+      state.cfg.lang = resolveLang(state.cfg.lang);
+      setText();
+      if (!state.overlayVisible) {
+        loadNews();
+      }
+    });
+  } catch (_error) {}
+
+  document.getElementById('qi').focus();
+}
+
+init();
+</script>
+</body>
+</html>

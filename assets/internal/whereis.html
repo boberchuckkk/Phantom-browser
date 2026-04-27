@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' phantom:; style-src 'self' phantom: 'unsafe-inline'; script-src 'self' phantom: 'unsafe-inline';" />
+<title>Where Is My Browser?</title>
+<script src="phantom://assets/bridge.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0c1118;
+  --panel: rgba(255,255,255,0.05);
+  --panel-hover: rgba(255,255,255,0.08);
+  --border: rgba(255,255,255,0.08);
+  --border-strong: rgba(255,255,255,0.16);
+  --text: rgba(255,255,255,0.9);
+  --muted: rgba(255,255,255,0.55);
+  --dim: rgba(255,255,255,0.26);
+  --green: #5fe39d;
+}
+html, body {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top left, rgba(95,227,157,0.08), transparent 34%),
+    radial-gradient(circle at bottom right, rgba(111,214,255,0.07), transparent 36%),
+    #0c1118;
+  color: var(--text);
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+.tbar {
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(12,17,24,0.96);
+  -webkit-app-region: drag;
+}
+.tbar-title { font-size: 11px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--dim); }
+.tbar-close { -webkit-app-region: no-drag; width: 13px; height: 13px; border-radius: 999px; border: none; background: #ff5f57; cursor: pointer; }
+.content { padding: 16px; }
+h2 { font-size: 22px; margin-bottom: 6px; }
+.sub { color: var(--muted); font-size: 13px; line-height: 1.6; margin-bottom: 18px; }
+.section-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: var(--dim); margin: 16px 0 7px; }
+.row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 6px; }
+.row:hover { border-color: var(--border-strong); background: var(--panel-hover); }
+.label { width: 90px; flex-shrink: 0; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; }
+.value { flex: 1; min-width: 0; font-family: ui-monospace, monospace; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.value:hover { color: var(--green); }
+.open-btn { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: var(--text); cursor: pointer; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.card { padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel); }
+.card-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--dim); margin-bottom: 6px; }
+.card-value { font-size: 14px; font-weight: 700; color: var(--green); font-family: ui-monospace, monospace; }
+#toast { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%) translateY(8px); opacity: 0; pointer-events: none; border-radius: 10px; padding: 8px 14px; font-size: 12px; border: 1px solid rgba(95,227,157,0.25); background: #121923; color: var(--green); transition: opacity 0.2s ease, transform 0.2s ease; }
+#toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="tbar">
+  <span class="tbar-title" id="barTitle">Where Is My Browser?</span>
+  <button class="tbar-close" onclick="Phantom.go('phantom://newtab')" title="Close"></button>
+</div>
+<div class="content">
+  <h2 id="title">Where Is My Browser?</h2>
+  <div class="sub" id="subtitle">Quick access to Phantom Browser storage paths, build versions and system details for debugging, backups and support.</div>
+  <div class="section-title" id="pathsTitle">Paths</div>
+  <div id="paths"></div>
+  <div class="section-title" id="versionsTitle">Versions</div>
+  <div class="grid" id="versions"></div>
+  <div class="section-title" id="systemTitle">System</div>
+  <div class="grid" id="system"></div>
+</div>
+<div id="toast"></div>
+<script>
+'use strict';
+
+const I18N = {
+  en: { title: 'Where Is My Browser?', subtitle: 'Quick access to Phantom Browser storage paths, build versions and system details for debugging, backups and support.', paths: 'Paths', versions: 'Versions', system: 'System', app: 'App', userData: 'User data', config: 'Config', secure: 'Secure', downloads: 'Downloads', desktop: 'Desktop', logs: 'Logs', executable: 'Executable', platform: 'Platform', architecture: 'Architecture', open: 'Open', copied: 'Copied', copyFailed: 'Copy failed' },
+  ru: { title: 'Где находится мой браузер?', subtitle: 'Быстрый доступ к путям хранения Phantom Browser, версиям сборки и системной информации для отладки, резервных копий и поддержки.', paths: 'Пути', versions: 'Версии', system: 'Система', app: 'Приложение', userData: 'Данные пользователя', config: 'Конфиг', secure: 'Защищённое', downloads: 'Загрузки', desktop: 'Рабочий стол', logs: 'Логи', executable: 'Исполняемый файл', platform: 'Платформа', architecture: 'Архитектура', open: 'Открыть', copied: 'Скопировано', copyFailed: 'Ошибка копирования' },
+  es: { title: '¿Dónde está mi navegador?', subtitle: 'Acceso rápido a las rutas de almacenamiento, versiones de compilación y detalles del sistema de Phantom Browser para depuración, copias de seguridad y soporte.', paths: 'Rutas', versions: 'Versiones', system: 'Sistema', app: 'Aplicación', userData: 'Datos de usuario', config: 'Configuración', secure: 'Seguro', downloads: 'Descargas', desktop: 'Escritorio', logs: 'Registros', executable: 'Ejecutable', platform: 'Plataforma', architecture: 'Arquitectura', open: 'Abrir', copied: 'Copiado', copyFailed: 'Error al copiar' },
+  fr: { title: 'Où se trouve mon navigateur ?', subtitle: 'Accès rapide aux chemins de stockage, versions de build et détails système de Phantom Browser pour le débogage, les sauvegardes et le support.', paths: 'Chemins', versions: 'Versions', system: 'Système', app: 'Application', userData: 'Données utilisateur', config: 'Config', secure: 'Sécurisé', downloads: 'Téléchargements', desktop: 'Bureau', logs: 'Journaux', executable: 'Exécutable', platform: 'Plateforme', architecture: 'Architecture', open: 'Ouvrir', copied: 'Copié', copyFailed: 'Échec de la copie' },
+  de: { title: 'Wo ist mein Browser?', subtitle: 'Schneller Zugriff auf Speicherpfade, Build-Versionen und Systemdetails von Phantom Browser für Debugging, Backups und Support.', paths: 'Pfade', versions: 'Versionen', system: 'System', app: 'App', userData: 'Benutzerdaten', config: 'Konfiguration', secure: 'Sicher', downloads: 'Downloads', desktop: 'Desktop', logs: 'Protokolle', executable: 'Ausführbare Datei', platform: 'Plattform', architecture: 'Architektur', open: 'Öffnen', copied: 'Kopiert', copyFailed: 'Kopieren fehlgeschlagen' },
+  'pt-BR': { title: 'Onde está meu navegador?', subtitle: 'Acesso rápido aos caminhos de armazenamento, versões de build e detalhes do sistema do Phantom Browser para depuração, backups e suporte.', paths: 'Caminhos', versions: 'Versões', system: 'Sistema', app: 'Aplicativo', userData: 'Dados do usuário', config: 'Configuração', secure: 'Seguro', downloads: 'Downloads', desktop: 'Área de trabalho', logs: 'Logs', executable: 'Executável', platform: 'Plataforma', architecture: 'Arquitetura', open: 'Abrir', copied: 'Copiado', copyFailed: 'Falha ao copiar' },
+  it: { title: 'Dov’è il mio browser?', subtitle: 'Accesso rapido ai percorsi di archiviazione, alle versioni di build e ai dettagli di sistema di Phantom Browser per debug, backup e supporto.', paths: 'Percorsi', versions: 'Versioni', system: 'Sistema', app: 'Applicazione', userData: 'Dati utente', config: 'Config', secure: 'Protetto', downloads: 'Download', desktop: 'Desktop', logs: 'Log', executable: 'Eseguibile', platform: 'Piattaforma', architecture: 'Architettura', open: 'Apri', copied: 'Copiato', copyFailed: 'Copia non riuscita' },
+  ar: { title: 'أين يوجد متصفحي؟', subtitle: 'وصول سريع إلى مسارات التخزين وإصدارات البناء وتفاصيل النظام الخاصة بـ Phantom Browser لأغراض التصحيح والنسخ الاحتياطي والدعم.', paths: 'المسارات', versions: 'الإصدارات', system: 'النظام', app: 'التطبيق', userData: 'بيانات المستخدم', config: 'الإعداد', secure: 'محمي', downloads: 'التنزيلات', desktop: 'سطح المكتب', logs: 'السجلات', executable: 'الملف التنفيذي', platform: 'المنصة', architecture: 'البنية', open: 'فتح', copied: 'تم النسخ', copyFailed: 'فشل النسخ' },
+  hi: { title: 'मेरा ब्राउज़र कहाँ है?', subtitle: 'डिबगिंग, बैकअप और सहायता के लिए Phantom Browser के स्टोरेज पथ, बिल्ड संस्करण और सिस्टम विवरण तक त्वरित पहुँच।', paths: 'पथ', versions: 'संस्करण', system: 'सिस्टम', app: 'ऐप', userData: 'उपयोगकर्ता डेटा', config: 'कॉन्फ़िग', secure: 'सुरक्षित', downloads: 'डाउनलोड', desktop: 'डेस्कटॉप', logs: 'लॉग', executable: 'निष्पादन योग्य', platform: 'प्लेटफ़ॉर्म', architecture: 'आर्किटेक्चर', open: 'खोलें', copied: 'कॉपी किया गया', copyFailed: 'कॉपी विफल' },
+  'zh-CN': { title: '我的浏览器在哪里？', subtitle: '快速访问 Phantom Browser 的存储路径、构建版本和系统信息，便于调试、备份和支持。', paths: '路径', versions: '版本', system: '系统', app: '应用', userData: '用户数据', config: '配置', secure: '安全', downloads: '下载', desktop: '桌面', logs: '日志', executable: '可执行文件', platform: '平台', architecture: '架构', open: '打开', copied: '已复制', copyFailed: '复制失败' },
+  ja: { title: 'ブラウザーはどこにありますか？', subtitle: 'デバッグ、バックアップ、サポートのために Phantom Browser の保存先、ビルド情報、システム詳細へすばやくアクセスできます。', paths: 'パス', versions: 'バージョン', system: 'システム', app: 'アプリ', userData: 'ユーザーデータ', config: '設定', secure: '保護', downloads: 'ダウンロード', desktop: 'デスクトップ', logs: 'ログ', executable: '実行ファイル', platform: 'プラットフォーム', architecture: 'アーキテクチャ', open: '開く', copied: 'コピーしました', copyFailed: 'コピーに失敗しました' },
+  ko: { title: '내 브라우저는 어디에 있나요?', subtitle: '디버깅, 백업 및 지원을 위해 Phantom Browser의 저장 경로, 빌드 버전 및 시스템 정보를 빠르게 확인할 수 있습니다.', paths: '경로', versions: '버전', system: '시스템', app: '앱', userData: '사용자 데이터', config: '설정', secure: '보안', downloads: '다운로드', desktop: '바탕 화면', logs: '로그', executable: '실행 파일', platform: '플랫폼', architecture: '아키텍처', open: '열기', copied: '복사됨', copyFailed: '복사 실패' }
+};
+
+let cfg = { lang: 'en' };
+
+function resolveLang(raw) {
+  const value = String(raw || 'en').toLowerCase();
+  if (value.indexOf('pt-br') === 0) return 'pt-BR';
+  if (value.indexOf('zh') === 0) return 'zh-CN';
+  if (value.indexOf('ru') === 0) return 'ru';
+  if (value.indexOf('es') === 0) return 'es';
+  if (value.indexOf('fr') === 0) return 'fr';
+  if (value.indexOf('de') === 0) return 'de';
+  if (value.indexOf('it') === 0) return 'it';
+  if (value.indexOf('ar') === 0) return 'ar';
+  if (value.indexOf('hi') === 0) return 'hi';
+  if (value.indexOf('ja') === 0) return 'ja';
+  if (value.indexOf('ko') === 0) return 'ko';
+  return 'en';
+}
+
+function tr(key) {
+  const dict = I18N[resolveLang(cfg.lang)] || I18N.en;
+  return dict[key] || I18N.en[key] || key;
+}
+
+function esc(value) {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function toast(message) {
+  const el = document.getElementById('toast');
+  el.textContent = message;
+  el.className = 'on';
+  clearTimeout(el._timer);
+  el._timer = setTimeout(function () { el.className = ''; }, 2200);
+}
+
+function copyPath(value) {
+  navigator.clipboard.writeText(String(value || '')).then(function () {
+    toast(tr('copied'));
+  }).catch(function () {
+    toast(tr('copyFailed'));
+  });
+}
+
+function render(info) {
+  document.documentElement.lang = resolveLang(cfg.lang);
+  document.title = tr('title');
+  document.getElementById('barTitle').textContent = tr('title');
+  document.getElementById('title').textContent = tr('title');
+  document.getElementById('subtitle').textContent = tr('subtitle');
+  document.getElementById('pathsTitle').textContent = tr('paths');
+  document.getElementById('versionsTitle').textContent = tr('versions');
+  document.getElementById('systemTitle').textContent = tr('system');
+
+  const paths = [
+    { label: tr('app'), key: 'app' },
+    { label: tr('userData'), key: 'userData' },
+    { label: tr('config'), key: 'config' },
+    { label: tr('secure'), key: 'secure' },
+    { label: tr('downloads'), key: 'downloads' },
+    { label: tr('desktop'), key: 'desktop' },
+    { label: tr('logs'), key: 'logs' },
+    { label: tr('executable'), key: 'exe' }
+  ];
+
+  document.getElementById('paths').innerHTML = paths.map(function (item) {
+    const value = info[item.key] || '';
+    return '<div class="row"><div class="label">' + esc(item.label) + '</div><div class="value" onclick="copyPath(\'' + esc(value) + '\')">' + esc(value) + '</div>' + (value ? '<button class="open-btn" onclick="P.openPath(\'' + esc(value) + '\')">' + esc(tr('open')) + '</button>' : '') + '</div>';
+  }).join('');
+
+  const versions = [
+    { label: 'Phantom', value: info.version },
+    { label: 'CEF', value: info.chrome || '-' },
+    { label: 'Platform', value: info.platform || '-' },
+    { label: 'Arch', value: info.arch || '-' }
+  ];
+
+  document.getElementById('versions').innerHTML = versions.map(function (item) {
+    return '<div class="card"><div class="card-label">' + esc(item.label) + '</div><div class="card-value">' + esc(item.value || '-') + '</div></div>';
+  }).join('');
+
+  const system = [
+    { label: tr('platform'), value: info.platform },
+    { label: tr('architecture'), value: info.arch }
+  ];
+
+  document.getElementById('system').innerHTML = system.map(function (item) {
+    return '<div class="card"><div class="card-label">' + esc(item.label) + '</div><div class="card-value">' + esc(item.value || '-') + '</div></div>';
+  }).join('');
+}
+
+async function load() {
+  cfg = await P.cfg();
+  cfg.lang = resolveLang(cfg.lang);
+  const info = await P.whereis();
+  render(info);
+}
+
+P.on && P.on('cfg', async function (nextCfg) {
+  cfg = nextCfg || { lang: 'en' };
+  cfg.lang = resolveLang(cfg.lang);
+  const info = await P.whereis();
+  render(info);
+});
+
+load();
+</script>
+</body>
+</html>

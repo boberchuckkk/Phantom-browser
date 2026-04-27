@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' phantom:; style-src 'self' phantom: 'unsafe-inline'; script-src 'self' phantom: 'unsafe-inline';" />
+<title>Phantom Bookmarks</title>
+<script src="phantom://assets/bridge.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0c1118;
+  --panel: rgba(255,255,255,0.05);
+  --panel-hover: rgba(255,255,255,0.08);
+  --border: rgba(255,255,255,0.08);
+  --border-strong: rgba(255,255,255,0.16);
+  --text: rgba(255,255,255,0.9);
+  --muted: rgba(255,255,255,0.55);
+  --dim: rgba(255,255,255,0.26);
+  --green: #5fe39d;
+  --red: #ff7a7a;
+}
+html, body {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top left, rgba(95,227,157,0.08), transparent 34%),
+    radial-gradient(circle at bottom right, rgba(111,214,255,0.07), transparent 36%),
+    #0c1118;
+  color: var(--text);
+  font-family: "Segoe UI", system-ui, sans-serif;
+  user-select: none;
+}
+.tbar {
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(12,17,24,0.96);
+}
+.tbar-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.nav { display: flex; gap: 6px; }
+.nav-btn {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,0.04);
+  color: var(--muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+.nav-btn.on {
+  color: #062612;
+  background: var(--green);
+  border-color: rgba(95,227,157,0.9);
+}
+.content { padding: 14px; }
+.hero {
+  padding: 12px 14px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  margin-bottom: 10px;
+}
+.hero-title { font-size: 18px; font-weight: 700; }
+.hero-sub {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.toolbar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.input {
+  flex: 1 1 260px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,0.05);
+  color: var(--text);
+  font-size: 12px;
+  padding: 8px 10px;
+  outline: none;
+}
+.input:focus { border-color: var(--border-strong); background: rgba(255,255,255,0.08); }
+.btn {
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,0.05);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn.danger { border-color: rgba(255,122,122,0.32); background: rgba(255,122,122,0.08); color: var(--red); }
+.btn.ok { border-color: rgba(95,227,157,0.35); background: rgba(95,227,157,0.08); color: var(--green); }
+.section-title {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--dim);
+  margin: 14px 0 7px;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.stat {
+  padding: 10px 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.stat-label {
+  font-size: 10px;
+  color: var(--dim);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.stat-value {
+  margin-top: 6px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.list { display: grid; gap: 6px; }
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+}
+.row:hover {
+  border-color: var(--border-strong);
+  background: var(--panel-hover);
+  transform: translateY(-1px);
+}
+.row-main { flex: 1; min-width: 0; }
+.item-title { font-size: 13px; font-weight: 600; line-height: 1.5; }
+.item-url { margin-top: 4px; font-size: 11px; color: var(--muted); line-height: 1.5; word-break: break-all; }
+.meta { margin-top: 7px; font-size: 11px; color: var(--dim); }
+.row-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.empty {
+  padding: 16px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+@media (max-width: 760px) {
+  .stats { grid-template-columns: 1fr; }
+  .row { flex-direction: column; }
+  .row-actions { justify-content: flex-start; }
+}
+</style>
+</head>
+<body>
+<div class="tbar">
+  <span class="tbar-title" id="titleBar">Phantom Bookmarks</span>
+  <div class="nav">
+    <button class="nav-btn" id="navHistory">History</button>
+    <button class="nav-btn on" id="navBookmarks">Bookmarks</button>
+    <button class="nav-btn" id="navSettings">Settings</button>
+  </div>
+</div>
+
+<div class="content">
+  <div class="hero">
+    <div class="hero-title" id="heroTitle">Saved Bookmarks</div>
+    <div class="hero-sub" id="heroSub">A compact internal bookmarks page in the same classic Phantom settings style.</div>
+    <div class="toolbar">
+      <input class="input" id="filterInput" type="search" placeholder="Filter by title or URL">
+      <button class="btn ok" id="addCurrentBtn">Bookmark current tab</button>
+      <button class="btn danger" id="clearBtn">Clear bookmarks</button>
+    </div>
+  </div>
+
+  <div class="section-title" id="statsTitle">Overview</div>
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-label" id="savedLabel">Saved</div>
+      <div class="stat-value" id="statCount">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label" id="latestLabel">Latest Save</div>
+      <div class="stat-value" id="statLatest">-</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label" id="visibleLabel">Visible</div>
+      <div class="stat-value" id="statVisible">0</div>
+    </div>
+  </div>
+
+  <div class="section-title" id="libraryTitle">Library</div>
+  <div id="list" class="list"></div>
+</div>
+
+<script>
+'use strict';
+
+const I18N = {
+  en: {
+    titleBar: 'Phantom Bookmarks',
+    history: 'History',
+    bookmarks: 'Bookmarks',
+    settings: 'Settings',
+    heroTitle: 'Saved Bookmarks',
+    heroSub: 'A compact internal bookmarks page in the same classic Phantom settings style.',
+    filter: 'Filter by title or URL',
+    addCurrent: 'Bookmark current tab',
+    clear: 'Clear bookmarks',
+    stats: 'Overview',
+    saved: 'Saved',
+    latest: 'Latest Save',
+    visible: 'Visible',
+    library: 'Library',
+    empty: 'No bookmarks yet. Save the current page or add one while browsing.',
+    noMatches: 'Nothing matches the current filter.',
+    open: 'Open',
+    openTab: 'New Tab',
+    remove: 'Remove'
+  },
+  ru: {
+    titleBar: 'Закладки Phantom',
+    history: 'История',
+    bookmarks: 'Закладки',
+    settings: 'Настройки',
+    heroTitle: 'Сохранённые закладки',
+    heroSub: 'Компактная внутренняя страница закладок в том же классическом стиле, что и настройки Phantom.',
+    filter: 'Фильтр по заголовку или URL',
+    addCurrent: 'Добавить текущую вкладку',
+    clear: 'Очистить закладки',
+    stats: 'Сводка',
+    saved: 'Сохранено',
+    latest: 'Последнее сохранение',
+    visible: 'Показано',
+    library: 'Библиотека',
+    empty: 'Закладок пока нет. Сохраните текущую страницу или добавьте закладку во время просмотра.',
+    noMatches: 'По текущему фильтру ничего не найдено.',
+    open: 'Открыть',
+    openTab: 'Новая вкладка',
+    remove: 'Удалить'
+  }
+};
+
+let bookmarkItems = [];
+let filterValue = '';
+let currentLang = 'en';
+
+function resolveLang(raw) {
+  const value = String(raw || document.documentElement.lang || navigator.language || 'en').toLowerCase();
+  return value.indexOf('ru') === 0 ? 'ru' : 'en';
+}
+
+function tr(key) {
+  const dict = I18N[currentLang] || I18N.en;
+  return dict[key] || I18N.en[key] || key;
+}
+
+function esc(value) {
+  return String(value || '').replace(/[&<>"']/g, function (char) {
+    return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char];
+  });
+}
+
+function shortTs(value) {
+  if (!value) return '-';
+  const date = new Date(Number(value));
+  return date.toLocaleDateString(currentLang) + ' ' + date.toLocaleTimeString(currentLang, {
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}
+
+function applyText() {
+  document.documentElement.lang = currentLang;
+  document.title = tr('titleBar');
+  document.getElementById('titleBar').textContent = tr('titleBar');
+  document.getElementById('navHistory').textContent = tr('history');
+  document.getElementById('navBookmarks').textContent = tr('bookmarks');
+  document.getElementById('navSettings').textContent = tr('settings');
+  document.getElementById('heroTitle').textContent = tr('heroTitle');
+  document.getElementById('heroSub').textContent = tr('heroSub');
+  document.getElementById('filterInput').placeholder = tr('filter');
+  document.getElementById('addCurrentBtn').textContent = tr('addCurrent');
+  document.getElementById('clearBtn').textContent = tr('clear');
+  document.getElementById('statsTitle').textContent = tr('stats');
+  document.getElementById('savedLabel').textContent = tr('saved');
+  document.getElementById('latestLabel').textContent = tr('latest');
+  document.getElementById('visibleLabel').textContent = tr('visible');
+  document.getElementById('libraryTitle').textContent = tr('library');
+}
+
+function updateStats(items) {
+  document.getElementById('statCount').textContent = String(bookmarkItems.length);
+  document.getElementById('statVisible').textContent = String(items.length);
+  document.getElementById('statLatest').textContent = bookmarkItems.length ? shortTs(bookmarkItems[0].createdAt) : '-';
+}
+
+function render() {
+  const root = document.getElementById('list');
+  const query = filterValue.trim().toLowerCase();
+  const filtered = bookmarkItems.filter(function (item) {
+    if (!query) return true;
+    return String(item.title || '').toLowerCase().indexOf(query) !== -1 ||
+      String(item.url || '').toLowerCase().indexOf(query) !== -1;
+  });
+
+  updateStats(filtered);
+
+  if (!bookmarkItems.length) {
+    root.innerHTML = '<div class="empty">' + esc(tr('empty')) + '</div>';
+    return;
+  }
+  if (!filtered.length) {
+    root.innerHTML = '<div class="empty">' + esc(tr('noMatches')) + '</div>';
+    return;
+  }
+
+  root.innerHTML = filtered.map(function (item) {
+    return '<div class="row">' +
+      '<div class="row-main">' +
+        '<div class="item-title">' + esc(item.title || item.url) + '</div>' +
+        '<div class="item-url">' + esc(item.url) + '</div>' +
+        '<div class="meta">' + esc(shortTs(item.createdAt)) + '</div>' +
+      '</div>' +
+      '<div class="row-actions">' +
+        '<button class="btn" data-open="' + esc(item.url) + '">' + esc(tr('open')) + '</button>' +
+        '<button class="btn ok" data-tab="' + esc(item.url) + '">' + esc(tr('openTab')) + '</button>' +
+        '<button class="btn danger" data-del="' + esc(item.url) + '">' + esc(tr('remove')) + '</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+
+  root.querySelectorAll('[data-open]').forEach(function (node) {
+    node.onclick = function () { Phantom.go(node.dataset.open); };
+  });
+  root.querySelectorAll('[data-tab]').forEach(function (node) {
+    node.onclick = function () { Phantom.openTab(node.dataset.tab); };
+  });
+  root.querySelectorAll('[data-del]').forEach(function (node) {
+    node.onclick = async function () {
+      await Phantom.invoke('removeBookmark', { url: node.dataset.del });
+      load();
+    };
+  });
+}
+
+async function load() {
+  try {
+    const cfg = await P.cfg();
+    currentLang = resolveLang(cfg.lang);
+  } catch (_error) {
+    currentLang = 'en';
+  }
+  applyText();
+  const data = await Phantom.invoke('getBookmarks');
+  bookmarkItems = data.items || [];
+  render();
+}
+
+document.getElementById('filterInput').addEventListener('input', function (event) {
+  filterValue = event.target.value || '';
+  render();
+});
+document.getElementById('addCurrentBtn').onclick = async function () {
+  await Phantom.invoke('bookmarkCurrent');
+  load();
+};
+document.getElementById('clearBtn').onclick = async function () {
+  await Phantom.invoke('clearBookmarks');
+  load();
+};
+document.getElementById('navHistory').onclick = function () { Phantom.go('phantom://history'); };
+document.getElementById('navSettings').onclick = function () { Phantom.go('phantom://settings'); };
+
+load();
+</script>
+</body>
+</html>
